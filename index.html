@@ -386,7 +386,7 @@
       opacity: 0.9;
     }
 
-    /* 手札グリッド */
+    /* 手札グリッド（CPU対戦用） */
     .hand-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
@@ -433,27 +433,6 @@
       margin: 4px 0;
     }
 
-    .hand-card-options {
-      display: flex;
-      justify-content: center;
-      gap: 4px;
-      margin-bottom: 4px;
-    }
-
-    .opt-chip {
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 6px;
-      background: #e2e8f0;
-      color: #64748b;
-    }
-
-    .opt-chip.active {
-      background: #d97706;
-      color: #ffffff;
-    }
-
     .hand-card-name {
       font-size: 0.7rem;
       font-weight: 700;
@@ -464,14 +443,6 @@
     }
 
     /* コントロール行 */
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
     .control-group {
       display: inline-flex;
       align-items: center;
@@ -636,6 +607,26 @@
       border-color: var(--primary);
     }
 
+    /* マイデッキ保存スロット */
+    .saved-decks-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .saved-deck-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 2px solid #818cf8;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
     /* デッキ構築フォーム＆一覧 */
     .add-form-grid {
       display: grid;
@@ -762,7 +753,6 @@
       overflow: hidden;
     }
 
-    /* 攻撃・すごわざの矢印線オーバーレイ */
     #battle-fx-svg {
       position: absolute;
       inset: 0;
@@ -823,7 +813,6 @@
       letter-spacing: 0.05em;
     }
 
-    /* カード拡大詳細モーダル */
     .card-zoom-overlay {
       position: fixed;
       inset: 0;
@@ -1151,29 +1140,31 @@
   <div class="container">
     <!-- 画面切り替えタブ -->
     <div class="tabs">
-      <button type="button" class="tab-btn active" id="tab-play">▶ 二択ことば判定（ソロ練習）</button>
+      <button type="button" class="tab-btn active" id="tab-play">▶ ことば登録（デッキ全体判定）</button>
       <button type="button" class="tab-btn" id="tab-battle">⚔ CPU対戦（公式フェイズ戦）</button>
-      <button type="button" class="tab-btn" id="tab-deck">🛠 デッキ構築（現在 <span id="tab-deck-count">25</span>/25枚）</button>
+      <button type="button" class="tab-btn" id="tab-deck">🛠 デッキ構築＆保存（現在 <span id="tab-deck-count">25</span>/25枚）</button>
     </div>
 
     <!-- ==========================================
-         1. プレイ画面（手札操作＆ランダム二択判定）
+         1. ことば登録画面（デッキ全体からの二択判定専用）
          ========================================== -->
     <section id="panel-play" class="panel active">
-      <!-- 出題＆二択判定ステージ -->
       <div class="judge-stage">
         <div class="judge-meta">
           <span>出題元: <strong id="current-source-label">デッキ全体 (25枚)</strong></span>
           <span>｜</span>
-          <span>出題順: <strong id="current-range-label">2→3→4…10文字順</strong></span>
+          <span class="status-pill status-ok" id="play-deck-status" style="padding:2px 10px; font-size:0.78rem;">デッキ25枚 OK</span>
+          <span>｜</span>
+          <span>文字数順:
+            <select id="length-mode-select" style="padding:3px 7px; font-size:0.78rem;">
+              <option value="priority2to4" selected>2〜4文字優先</option>
+              <option value="sequential2to10">2→3→4…10文字順</option>
+              <option value="only2to4">2〜4文字のみ</option>
+              <option value="uniform1to6">1〜6文字均等</option>
+            </select>
+          </span>
           <span>｜</span>
           <span>キー操作: [←] ない / [→] ある</span>
-        </div>
-
-        <!-- 出題元クイック切替バー -->
-        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-          <button type="button" class="btn-sm btn-purple" id="btn-quick-source-deck">📚 デッキ全体（25枚）から登録</button>
-          <button type="button" class="btn-sm btn-neutral" id="btn-quick-source-hand">🃏 現在の手札のみから練習</button>
         </div>
 
         <!-- 2〜10ステップ進捗バッジ -->
@@ -1182,11 +1173,6 @@
         <div class="word-display-area">
           <div class="main-word-text" id="main-word-text">---</div>
           <div class="sub-word-badges" id="sub-word-badges"></div>
-          <div id="exhausted-actions" style="display: none; margin-top: 12px; gap: 8px; flex-wrap: wrap; justify-content: center;">
-            <button type="button" class="btn-sm btn-success" id="btn-exhausted-add-one">＋ 手札を1枚追加して次へ進む</button>
-            <button type="button" class="btn-sm btn-primary" id="btn-exhausted-redraw">↻ 新しい手札4枚を引き直す</button>
-            <button type="button" class="btn-sm btn-purple" id="btn-exhausted-switch-deck">📚 デッキ全体出題に切替</button>
-          </div>
         </div>
 
         <div class="choice-buttons">
@@ -1196,90 +1182,26 @@
           </button>
           <button type="button" class="choice-btn btn-success" id="btn-judge-yes">
             <span>〇 ある（成立！）</span>
-            <span class="choice-sub">ことば成立で記録 [→キー]</span>
+            <span class="choice-sub">ことば成立で自動保存 [→キー]</span>
           </button>
         </div>
 
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;">
           <button type="button" class="btn-sm btn-neutral" id="btn-reroll-word">↻ スキップして別の組み合わせへ（重複除外）</button>
-          <button type="button" class="btn-sm btn-primary" id="btn-stage-add-one">＋ 手札を1枚追加 (現在 <span id="stage-hand-count">4</span>枚)</button>
-        </div>
-      </div>
-
-      <!-- 出題設定＆手札コントロール -->
-      <div class="box">
-        <div class="box-header">
-          <div class="box-title">
-            <span>🃏 手札＆出題設定</span>
-            <span class="status-pill status-ok" id="play-deck-status">デッキ25枚 OK</span>
-          </div>
-          <div style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted);">
-            山札残り: <span id="library-count" style="color: var(--primary); font-size: 1.05rem;">21</span> 枚 ／ 手札: <span id="hand-count" style="color: var(--primary); font-size: 1.05rem;">4</span> 枚
-          </div>
-        </div>
-
-        <div class="controls-row">
-          <div class="control-group">
-            <label for="source-mode-select">出題元:</label>
-            <select id="source-mode-select">
-              <option value="deck" selected>デッキ全体（25枚）</option>
-              <option value="hand">現在の手札</option>
-            </select>
-          </div>
-
-          <div class="control-group">
-            <label for="length-mode-select">文字数順:</label>
-            <select id="length-mode-select">
-              <option value="sequential2to10" selected>2→3→4→5→6→7→8→9→10の順番</option>
-              <option value="priority2to4">2〜4文字優先（ランダム）</option>
-              <option value="only2to4">2〜4文字のみ（ランダム）</option>
-              <option value="uniform1to6">1〜6文字均等（ランダム）</option>
-            </select>
-          </div>
-
-          <div class="control-group">
-            <label for="init-draw-select">初期手札:</label>
-            <select id="init-draw-select">
-              <option value="2">2枚</option>
-              <option value="3">3枚</option>
-              <option value="4" selected>4枚</option>
-              <option value="5">5枚</option>
-              <option value="6">6枚</option>
-              <option value="7">7枚</option>
-              <option value="8">8枚</option>
-              <option value="9">9枚</option>
-              <option value="10">10枚</option>
-            </select>
-          </div>
-
-          <button type="button" class="btn-sm btn-primary" id="btn-draw-one">＋ 1枚追加（手札を増やす）</button>
-          <button type="button" class="btn-sm btn-neutral" id="btn-reset-hand">↻ シャッフル＆引き直し</button>
-          <label class="control-group" style="cursor: pointer;">
-            <input type="checkbox" id="chk-auto-expand" checked style="width: 15px; height: 15px;" />
-            <span>全パターン完了で手札を1枚ずつ自動追加 (4→10枚)</span>
-          </label>
-        </div>
-
-        <p style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-bottom: 10px;">
-          ※ 黄色枠の複数文字カード（例：<code>は/ば/ぱ</code>）は、タップ／クリックすると使用する文字を順番に切り替えられます。
-        </p>
-
-        <div class="hand-grid" id="hand-grid">
-          <!-- JSで手札カードを描画 -->
         </div>
       </div>
 
       <!-- 判定統計＆履歴 -->
       <div class="box">
         <div class="box-header">
-          <div class="box-title">📊 判定統計＆履歴（重複除外・1件編集・JSON共有対応）</div>
+          <div class="box-title">📊 判定統計＆履歴（自動保存・1件編集・JSON共有対応）</div>
           <button type="button" class="btn-sm btn-neutral" id="btn-clear-history">履歴を全消去</button>
         </div>
 
         <!-- JSONエクスポート＆追記マージバー -->
         <div class="json-panel">
           <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 8px;">
-            💾 JSON共有・データ蓄積（他者のJSONを読み込んで自分の判定データを追記マージできます）
+            💾 JSON保存・共有（ことば履歴＆マイデッキをJSON保存したり、他者のJSONを読み込んで追記マージできます）
           </div>
           <div class="json-btn-row">
             <button type="button" class="btn-sm btn-primary" id="btn-export-json">⬇ JSON保存</button>
@@ -1292,7 +1214,7 @@
           </div>
 
           <div class="json-paste-box" id="json-paste-box">
-            <textarea id="textarea-import-json" placeholder='ここに他の人から受け取ったJSONデータを貼り付けて「追記マージを実行」を押してください...'></textarea>
+            <textarea id="textarea-import-json" placeholder='ここにJSONデータを貼り付けて「追記マージを実行」を押してください...'></textarea>
             <div style="display: flex; gap: 8px; justify-content: flex-end;">
               <button type="button" class="btn-sm btn-neutral" id="btn-cancel-paste-json">閉じる</button>
               <button type="button" class="btn-sm btn-success" id="btn-exec-paste-json">＋ 追記マージを実行</button>
@@ -1324,10 +1246,9 @@
     </section>
 
     <!-- ==========================================
-         1.5 CPU対戦モード（公式ルール準拠）
+         2. CPU対戦モード（公式ルール準拠）
          ========================================== -->
     <section id="panel-battle" class="panel">
-      <!-- 対戦開始セットアップバー -->
       <div class="box">
         <div class="box-header">
           <div class="box-title">⚔ CPU対戦セットアップ（勝利条件：コール時に場7体以上 ／ ドロー時に山札0枚 ／ 降参）</div>
@@ -1363,9 +1284,7 @@
         </div>
       </div>
 
-      <!-- メインバトルアリーナ -->
       <div class="battle-arena" id="battle-arena">
-        <!-- 攻撃・すごわざの矢印線を描画するSVGレイヤー -->
         <svg id="battle-fx-svg"></svg>
 
         <div class="battle-topbar">
@@ -1380,7 +1299,6 @@
           </div>
         </div>
 
-        <!-- 5フェイズ進行インジケーター -->
         <div class="phase-stepper" id="phase-stepper">
           <span class="phase-step" data-phase="pick">① ピック</span>
           <span class="phase-step" data-phase="call">② コール（必須）</span>
@@ -1389,10 +1307,8 @@
           <span class="phase-step" data-phase="draw">⑤ ドロー（必須）</span>
         </div>
 
-        <!-- 現在の行動テロップ -->
         <div class="cpu-banner" id="battle-action-banner" style="display: none;"></div>
 
-        <!-- CPUの場（7体でコール勝利） -->
         <div class="zone-box">
           <div class="zone-header">
             <span>🤖 CPUの場（<strong id="cpu-field-count" style="color:#f59e0b;">0</strong> / 7体）</span>
@@ -1401,14 +1317,12 @@
           <div class="field-slots" id="cpu-field-slots"></div>
         </div>
 
-        <!-- 中央フェイズ操作コンソール -->
         <div class="action-console" id="battle-action-console">
           <div style="text-align:center; color:#475569; font-weight:800; padding:12px;">
             上の「▶ 対戦スタート / リセット」を押すと、初期手札4枚を引いて対戦が始まります。
           </div>
         </div>
 
-        <!-- あなたの場（7体でコール勝利） -->
         <div class="zone-box">
           <div class="zone-header">
             <span>🧑 あなたの場（<strong id="player-field-count" style="color:#10b981;">0</strong> / 7体）</span>
@@ -1420,7 +1334,6 @@
           <div class="field-slots" id="player-field-slots"></div>
         </div>
 
-        <!-- あなたの手札 -->
         <div class="zone-box" style="margin-bottom: 12px;">
           <div class="zone-header">
             <span>🃏 あなたの手札（<strong id="battle-player-hand-count">0</strong>枚）</span>
@@ -1429,22 +1342,43 @@
           <div class="hand-grid" id="battle-player-hand-grid"></div>
         </div>
 
-        <!-- 対戦ログ -->
         <div class="battle-log-box" id="battle-log-box">
           <div class="log-entry">対戦ログがここに表示されます。</div>
         </div>
       </div>
     </section>
 
-    <!-- カード拡大確認モーダル -->
     <div class="card-zoom-overlay" id="card-zoom-overlay">
       <div class="card-zoom-modal" id="card-zoom-modal"></div>
     </div>
 
     <!-- ==========================================
-         2. デッキ構築＆ルール検証画面
+         3. デッキ構築＆保存画面
          ========================================== -->
     <section id="panel-deck" class="panel">
+      <!-- マイデッキ保存・読込・JSON入出力パネル -->
+      <div class="box">
+        <div class="box-header">
+          <div class="box-title">💾 デッキ保存＆呼び出し（ブラウザ自動保存・JSONファイル対応）</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn-sm btn-primary" id="btn-export-deck-json">⬇ このデッキをJSON保存</button>
+            <label class="btn-sm btn-neutral" style="cursor: pointer; border: 2px solid var(--border-strong); border-radius: 10px; font-weight: 700; box-shadow: 0 2px 0 var(--border-strong); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.82rem;">
+              <span>📂 デッキJSON読込</span>
+              <input type="file" id="input-import-deck-file" accept=".json,application/json" style="display: none;" />
+            </label>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="text" id="input-save-deck-name" placeholder="保存するデッキ名（例: 混合バランス軸）" style="flex:1; min-width:200px;" />
+          <button type="button" class="btn-md btn-success" id="btn-save-custom-deck">💾 このデッキを保存</button>
+        </div>
+
+        <div class="saved-decks-list" id="saved-decks-list">
+          <span style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">保存済みマイデッキはまだありません。</span>
+        </div>
+      </div>
+
       <div class="box">
         <div class="box-header">
           <div class="box-title">
@@ -1464,9 +1398,7 @@
               <input type="text" id="catalog-filter-input" placeholder="文字や名前で絞り込み..." style="font-size:0.8rem; padding:4px 8px;" />
             </div>
           </div>
-          <div class="catalog-grid" id="deck-catalog-grid">
-            <!-- JSで全18種のカタログを描画 -->
-          </div>
+          <div class="catalog-grid" id="deck-catalog-grid"></div>
         </div>
 
         <!-- 新規カード追加フォーム（オリジナルカード用） -->
@@ -1505,9 +1437,7 @@
                 <th>操作</th>
               </tr>
             </thead>
-            <tbody id="deck-table-body">
-              <!-- JSで描画 -->
-            </tbody>
+            <tbody id="deck-table-body"></tbody>
           </table>
         </div>
       </div>
@@ -1516,7 +1446,7 @@
         <div class="box-title" style="margin-bottom: 8px;">📖 デッキ構築＆ゲームルールメモ</div>
         <ul style="padding-left: 20px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.7;">
           <li>デッキは<strong>25枚ちょうど</strong>で構築します。</li>
-          <li>同じ文字セットを持つコトダマンは、カード名が違っていても<strong>合計2枚まで</strong>投入できます（例：<code>あ/ぁ</code> が2枚入っている場合、別の <code>あ/ぁ</code> は入れられません）。</li>
+          <li>同じ文字セットを持つコトダマンは、カード名が違っていても<strong>合計2枚まで</strong>投入できます。</li>
           <li>「何枚でも入れてよい」を持つカード（イイネピカ、ウェイなど）は3枚以上投入できます。</li>
           <li>「あ/い/う/え/お」は、直前の文字と母音が一致する場合に伸ばし棒「ー」としても扱えます（例：<code>こ＋お＝こー</code>、<code>ひ＋い＝ひー</code>）。</li>
         </ul>
@@ -1529,6 +1459,8 @@
   <script>
     (function () {
       "use strict";
+
+      const STORAGE_KEY = "kotodaman_sim_state_v1";
 
       // ==========================================
       // 1. プリセットデッキ定義（各25枚・公式ATK/HP/すごわざ完全収録）
@@ -1614,12 +1546,11 @@
       const STEP_SEQUENCE = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 
       // ==========================================
-      // 2. アプリケーション状態管理
+      // 2. アプリケーション状態管理＆ブラウザ自動保存
       // ==========================================
       let currentDeckName = "い軸ましろ";
       let deckEntries = [];
-      let library = [];
-      let hand = [];
+      let savedDecks = []; // [{ id, name, entries, updatedAt }]
       let currentWord = [];
       let history = [];
       let skippedWords = new Set();
@@ -1629,73 +1560,40 @@
         return "rec_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
       }
 
-      function showBattleArrowEffect(sourceUid, targetUid, labelText, color, onComplete) {
-        if (!battleState) return;
-        battleState.activeFx = {
-          sourceUid: sourceUid,
-          targetUid: targetUid,
-          label: labelText || "",
-          color: color || "#f43f5e",
-          defeatedUids: new Set()
-        };
-        renderBattleUI();
-        setTimeout(function () {
-          if (battleState) {
-            battleState.activeFx = null;
-          }
-          if (typeof onComplete === "function") {
-            onComplete();
-          } else {
-            renderBattleUI();
-          }
-        }, 1150);
+      function saveAppStateToStorage() {
+        try {
+          const payload = {
+            currentDeckName: currentDeckName,
+            deckEntries: deckEntries,
+            savedDecks: savedDecks,
+            history: history
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {
+          // ストレージ制限時などは無視
+        }
       }
 
-      function openCardZoomModal(card, ownerLabel, canCastSkill) {
-        const overlay = document.getElementById("card-zoom-overlay");
-        const modal = document.getElementById("card-zoom-modal");
-        if (!overlay || !modal || !card) return;
-
-        const meta = CARD_MASTER[card.name] || {
-          atk: card.baseAtk || 300,
-          hp: card.maxHp || 300,
-          skillCode: card.skillCode || "none",
-          skillText: card.skillText || "このコトダマンは能力を持たない"
-        };
-        const atk = (card.baseAtk || meta.atk) + (card.tempAtkBonus || 0);
-        const curHp = typeof card.currentHp === "number" ? card.currentHp : meta.hp;
-        const maxHp = card.maxHp || meta.hp;
-
-        modal.innerHTML =
-          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
-            '<span style="font-size:0.78rem; font-weight:800; background:#e0e7ff; color:#3730a3; padding:3px 10px; border-radius:999px;">' + escapeHtml(ownerLabel || "カード詳細") + "</span>" +
-            '<button type="button" class="btn-sm btn-neutral" id="btn-close-zoom">✕ 閉じる</button>' +
-          "</div>" +
-          '<div style="text-align:center; background:#f8fafc; border:2px solid #cbd5e1; border-radius:14px; padding:14px; margin-bottom:12px;">' +
-            '<div style="font-size:2.6rem; font-weight:900; color:#1e1b4b; line-height:1.15;">' + escapeHtml(card.chars.join(" / ")) + "</div>" +
-            '<div style="font-size:1.25rem; font-weight:900; margin-top:4px;">' + escapeHtml(card.name) + "</div>" +
-            '<div style="display:flex; justify-content:center; gap:14px; margin-top:10px; font-size:0.95rem; font-weight:900;">' +
-              '<span style="color:#e11d48; background:#ffe4e6; padding:3px 12px; border-radius:8px;">ATK ' + atk + "</span>" +
-              '<span style="color:#0284c7; background:#e0f2fe; padding:3px 12px; border-radius:8px;">HP ' + curHp + " / " + maxHp + "</span>" +
-            "</div>" +
-          "</div>" +
-          '<div style="background:#f5f3ff; border:2px solid #c4b5fd; border-radius:12px; padding:12px; margin-bottom:14px;">' +
-            '<div style="font-size:0.76rem; font-weight:900; color:#6d28d9; margin-bottom:4px;">能力・すごわざテキスト</div>' +
-            '<div style="font-size:0.88rem; font-weight:700; line-height:1.5; color:#1e293b;">' + escapeHtml(meta.skillText) + "</div>" +
-          "</div>" +
-          '<div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">' +
-            (canCastSkill
-              ? '<button type="button" class="btn-md btn-purple" id="btn-zoom-cast-skill" data-uid="' + escapeHtml(card.uid) + '">✨ このすごわざを発動する</button>'
-              : "") +
-            '<button type="button" class="btn-md btn-neutral" id="btn-close-zoom-bottom">閉じる</button>' +
-          "</div>";
-
-        overlay.classList.add("open");
-      }
-
-      function closeCardZoomModal() {
-        const overlay = document.getElementById("card-zoom-overlay");
-        if (overlay) overlay.classList.remove("open");
+      function loadAppStateFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.history)) {
+            history = parsed.history;
+          }
+          if (parsed && Array.isArray(parsed.savedDecks)) {
+            savedDecks = parsed.savedDecks;
+          }
+          if (parsed && Array.isArray(parsed.deckEntries) && parsed.deckEntries.length > 0) {
+            currentDeckName = parsed.currentDeckName || "保存デッキ";
+            deckEntries = parsed.deckEntries;
+            return true;
+          }
+        } catch (e) {
+          // 破損時は初期状態へフォールバック
+        }
+        return false;
       }
 
       function showToast(message, type) {
@@ -1723,12 +1621,10 @@
         return arr;
       }
 
-      // 文字セットの正規化キー（順序に関わらず同一セットを判定）
       function getCharsKey(chars) {
         return chars.slice().sort().join("/");
       }
 
-      // ひらがなの母音（a, i, u, e, o）判定
       function getVowel(ch) {
         const mapA = "あぁかがさざただなはばぱまやゃらわ";
         const mapI = "いぃきぎしじちぢにひびぴみり";
@@ -1744,8 +1640,6 @@
         return null;
       }
 
-      // 伸ばし棒「ー」変換読みの生成
-      // 直前の文字と母音が一致する「あ/い/う/え/お」を「ー」に変換
       function buildChoonReading(chars) {
         if (!chars || chars.length < 2) return null;
         const vowels = { "あ": "a", "い": "i", "う": "u", "え": "e", "お": "o" };
@@ -1775,7 +1669,7 @@
       }
 
       // ==========================================
-      // 4. デッキ構築＆ルール検証ロジック
+      // 3. デッキ構築＆保存スロット管理ロジック
       // ==========================================
       function getTotalDeckCount() {
         return deckEntries.reduce(function (sum, item) {
@@ -1811,11 +1705,145 @@
             unlimited: entry.unlimited
           };
         });
-
+        currentActiveLength = 2;
+        saveAppStateToStorage();
         renderDeckUI();
-        resetHandAndDraw(true);
+        generateRandomWord();
         if (!silent) {
           showToast("「" + preset.name + "」（25枚）をセットしました！", "success");
+        }
+      }
+
+      function saveCurrentDeckToSlot() {
+        if (deckEntries.length === 0) {
+          showToast("デッキが空のため保存できません", "error");
+          return;
+        }
+        const input = document.getElementById("input-save-deck-name");
+        const name = (input.value || "").trim() || currentDeckName || "マイデッキ";
+        const clonedEntries = deckEntries.map(function (e) {
+          return {
+            id: e.id,
+            name: e.name,
+            chars: e.chars.slice(),
+            count: e.count,
+            unlimited: Boolean(e.unlimited)
+          };
+        });
+
+        const existingIdx = savedDecks.findIndex(function (d) { return d.name === name; });
+        const slot = {
+          id: existingIdx !== -1 ? savedDecks[existingIdx].id : generateUniqueId(),
+          name: name,
+          entries: clonedEntries,
+          updatedAt: new Date().toISOString()
+        };
+
+        if (existingIdx !== -1) {
+          savedDecks[existingIdx] = slot;
+        } else {
+          savedDecks.unshift(slot);
+        }
+
+        currentDeckName = name;
+        input.value = "";
+        saveAppStateToStorage();
+        renderDeckUI();
+        showToast("デッキ「" + name + "」を保存しました！", "success");
+      }
+
+      function loadSavedDeckSlot(id) {
+        const slot = savedDecks.find(function (d) { return d.id === id; });
+        if (!slot) return;
+        currentDeckName = slot.name;
+        deckEntries = slot.entries.map(function (e, idx) {
+          return {
+            id: "loaded_" + idx + "_" + Date.now(),
+            name: e.name,
+            chars: e.chars.slice(),
+            count: e.count,
+            unlimited: Boolean(e.unlimited)
+          };
+        });
+        currentActiveLength = 2;
+        saveAppStateToStorage();
+        renderDeckUI();
+        generateRandomWord();
+        showToast("保存デッキ「" + slot.name + "」を読み込みました！", "success");
+      }
+
+      function deleteSavedDeckSlot(id) {
+        const idx = savedDecks.findIndex(function (d) { return d.id === id; });
+        if (idx === -1) return;
+        const removed = savedDecks.splice(idx, 1)[0];
+        saveAppStateToStorage();
+        renderSavedDecksUI();
+        showToast("保存デッキ「" + removed.name + "」を削除しました", "info");
+      }
+
+      function renderSavedDecksUI() {
+        const container = document.getElementById("saved-decks-list");
+        if (!container) return;
+        if (savedDecks.length === 0) {
+          container.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">保存済みマイデッキはまだありません。</span>';
+          return;
+        }
+        container.innerHTML = savedDecks.map(function (slot) {
+          const total = slot.entries.reduce(function (s, e) { return s + e.count; }, 0);
+          return (
+            '<div class="saved-deck-chip">' +
+              "<span>" + escapeHtml(slot.name) + " (" + total + "枚)</span>" +
+              '<button type="button" class="btn-sm btn-primary" style="padding:2px 8px; font-size:0.75rem;" data-slot-action="load" data-id="' + escapeHtml(slot.id) + '">読込</button>' +
+              '<button type="button" class="btn-sm btn-danger" style="padding:2px 7px; font-size:0.75rem;" data-slot-action="del" data-id="' + escapeHtml(slot.id) + '">×</button>' +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      function exportDeckJsonFile() {
+        const payload = {
+          app: "kotodaman_deck",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          deckName: currentDeckName,
+          entries: deckEntries
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "deck_" + (currentDeckName || "custom") + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("デッキJSONファイルを保存しました", "success");
+      }
+
+      function importDeckJsonText(text) {
+        try {
+          const parsed = JSON.parse(text);
+          if (!parsed || !Array.isArray(parsed.entries)) {
+            showToast("デッキJSON形式が正しくありません", "error");
+            return;
+          }
+          currentDeckName = parsed.deckName || "読込デッキ";
+          deckEntries = parsed.entries.map(function (e, idx) {
+            return {
+              id: "imp_" + idx + "_" + Date.now(),
+              name: String(e.name || "カード"),
+              chars: Array.isArray(e.chars) ? e.chars : ["あ"],
+              count: Number(e.count) || 1,
+              unlimited: Boolean(e.unlimited)
+            };
+          });
+          currentActiveLength = 2;
+          saveAppStateToStorage();
+          renderDeckUI();
+          generateRandomWord();
+          showToast("デッキ「" + currentDeckName + "」を読み込みました！", "success");
+        } catch (err) {
+          showToast("JSONの解析に失敗しました：" + err.message, "error");
         }
       }
 
@@ -1887,8 +1915,9 @@
         currentDeckName = "カスタムデッキ";
         nameInput.value = "";
         charsInput.value = "";
+        saveAppStateToStorage();
         renderDeckUI();
-        syncPlayDeckState();
+        generateRandomWord();
         showToast("「" + cardName + "」を1枚追加しました", "success");
       }
 
@@ -1904,8 +1933,9 @@
         if (nextCount <= 0) {
           deckEntries.splice(index, 1);
           currentDeckName = "カスタムデッキ";
+          saveAppStateToStorage();
           renderDeckUI();
-          syncPlayDeckState();
+          generateRandomWord();
           return;
         }
 
@@ -1925,8 +1955,9 @@
 
         entry.count = nextCount;
         currentDeckName = "カスタムデッキ";
+        saveAppStateToStorage();
         renderDeckUI();
-        syncPlayDeckState();
+        generateRandomWord();
       }
 
       function addMasterCardQuick(cardName, addCount) {
@@ -1966,8 +1997,9 @@
           });
         }
         currentDeckName = "カスタムデッキ";
+        saveAppStateToStorage();
         renderDeckUI();
-        syncPlayDeckState();
+        generateRandomWord();
         showToast("「" + cardName + "」を" + actualAdd + "枚追加しました（計" + getTotalDeckCount() + "/25枚）", "success");
       }
 
@@ -2015,8 +2047,9 @@
           return item.id !== id;
         });
         currentDeckName = "カスタムデッキ";
+        saveAppStateToStorage();
         renderDeckUI();
-        syncPlayDeckState();
+        generateRandomWord();
       }
 
       function renderDeckUI() {
@@ -2053,161 +2086,36 @@
         tbody.innerHTML = "";
 
         if (deckEntries.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b; padding:18px;">デッキが空です。上のフォームからカードを追加するか、プリセットを選択してください。</td></tr>';
-          return;
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b; padding:18px;">デッキが空です。上のカタログから追加するか、プリセットを選択してください。</td></tr>';
+        } else {
+          deckEntries.forEach(function (entry) {
+            const tr = document.createElement("tr");
+            const ruleBadge = entry.unlimited
+              ? '<span class="unlimited-tag">何枚でも可</span>'
+              : '<span style="font-size:0.78rem; color:#64748b; font-weight:700;">同文字2枚まで</span>';
+
+            tr.innerHTML =
+              "<td><strong>" + escapeHtml(entry.name) + "</strong></td>" +
+              '<td><span class="char-badge">' + escapeHtml(entry.chars.join("/")) + "</span></td>" +
+              "<td>" + ruleBadge + "</td>" +
+              "<td>" +
+                '<div class="qty-controls">' +
+                  '<button type="button" class="qty-btn btn-neutral" data-action="dec" data-id="' + escapeHtml(entry.id) + '">-</button>' +
+                  '<span style="min-width:24px; text-align:center; font-weight:900;">' + entry.count + "</span>" +
+                  '<button type="button" class="qty-btn btn-neutral" data-action="inc" data-id="' + escapeHtml(entry.id) + '">+</button>' +
+                "</div>" +
+              "</td>" +
+              '<td><button type="button" class="btn-sm btn-danger" data-action="del" data-id="' + escapeHtml(entry.id) + '">削除</button></td>';
+
+            tbody.appendChild(tr);
+          });
         }
-
-        deckEntries.forEach(function (entry) {
-          const tr = document.createElement("tr");
-          const ruleBadge = entry.unlimited
-            ? '<span class="unlimited-tag">何枚でも可</span>'
-            : '<span style="font-size:0.78rem; color:#64748b; font-weight:700;">同文字2枚まで</span>';
-
-          tr.innerHTML =
-            "<td><strong>" + escapeHtml(entry.name) + "</strong></td>" +
-            '<td><span class="char-badge">' + escapeHtml(entry.chars.join("/")) + "</span></td>" +
-            "<td>" + ruleBadge + "</td>" +
-            "<td>" +
-              '<div class="qty-controls">' +
-                '<button type="button" class="qty-btn btn-neutral" data-action="dec" data-id="' + escapeHtml(entry.id) + '">-</button>' +
-                '<span style="min-width:24px; text-align:center; font-weight:900;">' + entry.count + "</span>" +
-                '<button type="button" class="qty-btn btn-neutral" data-action="inc" data-id="' + escapeHtml(entry.id) + '">+</button>' +
-              "</div>" +
-            "</td>" +
-            '<td><button type="button" class="btn-sm btn-danger" data-action="del" data-id="' + escapeHtml(entry.id) + '">削除</button></td>';
-
-          tbody.appendChild(tr);
-        });
         renderDeckCatalog();
+        renderSavedDecksUI();
       }
 
       // ==========================================
-      // 5. 手札ドロー＆複数文字切替ロジック
-      // ==========================================
-      function buildLibraryFromDeck() {
-        const cards = [];
-        let uidCounter = 1;
-        deckEntries.forEach(function (entry) {
-          for (let i = 0; i < entry.count; i++) {
-            cards.push({
-              uid: "card_" + uidCounter++,
-              name: entry.name,
-              chars: entry.chars.slice(),
-              activeIndex: 0,
-              unlimited: entry.unlimited
-            });
-          }
-        });
-        return shuffle(cards);
-      }
-
-      function syncPlayDeckState() {
-        const total = getTotalDeckCount();
-        if (total === 0) {
-          library = [];
-          hand = [];
-          renderHandUI();
-          generateRandomWord();
-          return;
-        }
-        resetHandAndDraw(true);
-      }
-
-      function resetHandAndDraw(silent) {
-        library = buildLibraryFromDeck();
-        const drawSelect = document.getElementById("init-draw-select");
-        const initCount = drawSelect ? parseInt(drawSelect.value, 10) || 4 : 4;
-        const actualDraw = Math.min(initCount, library.length);
-        hand = library.splice(0, actualDraw);
-        currentActiveLength = 2;
-
-        renderHandUI();
-        generateRandomWord();
-
-        if (!silent) {
-          showToast("山札をシャッフルして手札を" + hand.length + "枚引き直しました", "info");
-        }
-      }
-
-      function drawOneCard(silent) {
-        if (library.length === 0) {
-          if (!silent) {
-            showToast("山札が0枚のため、これ以上引けません", "error");
-          }
-          return false;
-        }
-        const drawn = library.shift();
-        hand.push(drawn);
-        currentActiveLength = 2;
-        renderHandUI();
-        generateRandomWord();
-
-        if (!silent) {
-          showToast("1枚追加：「" + drawn.name + "（" + drawn.chars.join("/") + "）」を引きました（手札" + hand.length + "枚）", "success");
-        }
-        return true;
-      }
-
-      function cycleHandCardChar(uid) {
-        const card = hand.find(function (c) {
-          return c.uid === uid;
-        });
-        if (!card || card.chars.length <= 1) return;
-        card.activeIndex = (card.activeIndex + 1) % card.chars.length;
-        renderHandUI();
-        generateRandomWord();
-      }
-
-      function renderHandUI() {
-        const libEl = document.getElementById("library-count");
-        const handEl = document.getElementById("hand-count");
-        const stageHandEl = document.getElementById("stage-hand-count");
-        if (libEl) libEl.textContent = library.length;
-        if (handEl) handEl.textContent = hand.length;
-        if (stageHandEl) stageHandEl.textContent = hand.length;
-
-        const grid = document.getElementById("hand-grid");
-        if (!grid) return;
-        grid.innerHTML = "";
-
-        if (hand.length === 0) {
-          grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#64748b; font-size:0.85rem; padding:14px;">手札がありません。「シャッフル＆引き直し」を押してください。</div>';
-          return;
-        }
-
-        hand.forEach(function (card) {
-          const isMulti = card.chars.length > 1;
-          const activeChar = card.chars[card.activeIndex] || card.chars[0];
-          const div = document.createElement("div");
-          div.className = "hand-card" + (isMulti ? " multi" : "");
-          div.setAttribute("data-uid", card.uid);
-
-          let optionsHtml = "";
-          if (isMulti) {
-            optionsHtml = '<div class="hand-card-options">' +
-              card.chars.map(function (ch, idx) {
-                return '<span class="opt-chip' + (idx === card.activeIndex ? " active" : "") + '">' + escapeHtml(ch) + "</span>";
-              }).join("") +
-            "</div>";
-          } else {
-            optionsHtml = '<div class="hand-card-options"><span class="opt-chip active">' + escapeHtml(activeChar) + "</span></div>";
-          }
-
-          div.innerHTML =
-            '<div class="hand-card-top">' +
-              "<span>" + (isMulti ? "⇄切替可" : "固定") + "</span>" +
-              "<span>" + escapeHtml(card.chars.join("/")) + "</span>" +
-            "</div>" +
-            '<div class="hand-card-char">' + escapeHtml(activeChar) + "</div>" +
-            optionsHtml +
-            '<div class="hand-card-name" title="' + escapeHtml(card.name) + '">' + escapeHtml(card.name) + "</div>";
-
-          grid.appendChild(div);
-        });
-      }
-
-      // ==========================================
-      // 6. 重複除外・2〜10順番出題＆二択判定ロジック
+      // 4. デッキ全体からの重複除外出題＆二択判定ロジック
       // ==========================================
       function getJudgedWordSet() {
         const set = new Set();
@@ -2221,37 +2129,25 @@
         return set;
       }
 
-      function getSourcePool(sourceMode) {
-        if (sourceMode === "deck") {
-          const full = [];
-          let idx = 1;
-          deckEntries.forEach(function (entry) {
-            for (let i = 0; i < entry.count; i++) {
-              full.push({
-                uid: "deck_" + idx++,
-                name: entry.name,
-                chars: entry.chars.slice(),
-                activeIndex: Math.floor(Math.random() * entry.chars.length)
-              });
-            }
-          });
-          return full;
-        }
-        return hand.map(function (c) {
-          return {
-            uid: c.uid,
-            name: c.name,
-            chars: c.chars.slice(),
-            activeIndex: c.activeIndex
-          };
+      function getDeckPool() {
+        const full = [];
+        let idx = 1;
+        deckEntries.forEach(function (entry) {
+          for (let i = 0; i < entry.count; i++) {
+            full.push({
+              uid: "deck_" + idx++,
+              name: entry.name,
+              chars: entry.chars.slice()
+            });
+          }
         });
+        return full;
       }
 
-      function pickCandidateForLength(pool, targetLen, excludedSet, allowMultiVariant) {
+      function pickCandidateForLength(pool, targetLen, excludedSet) {
         if (pool.length < targetLen) return null;
 
-        // ランダム試行で未判定の組み合わせを高速探索
-        const maxTrials = 260;
+        const maxTrials = 300;
         for (let t = 0; t < maxTrials; t++) {
           const indices = [];
           while (indices.length < targetLen) {
@@ -2263,9 +2159,7 @@
 
           const picked = indices.map(function (idx) {
             const card = pool[idx];
-            const chIdx = allowMultiVariant
-              ? Math.floor(Math.random() * card.chars.length)
-              : (card.activeIndex || 0);
+            const chIdx = Math.floor(Math.random() * card.chars.length);
             return {
               char: card.chars[chIdx] || card.chars[0],
               cardName: card.name
@@ -2281,40 +2175,6 @@
             return picked;
           }
         }
-
-        // ランダムで見つからない場合、手札枚数が少なければ全順列を厳密探索
-        if (pool.length <= 7 && targetLen <= pool.length) {
-          let found = null;
-          function dfs(usedMask, acc) {
-            if (found) return;
-            if (acc.length === targetLen) {
-              const rawChars = acc.map(function (x) { return x.char; });
-              const rawStr = rawChars.join("");
-              const choonStr = buildChoonReading(rawChars);
-              const displayWord = choonStr || rawStr;
-              if (!excludedSet.has(displayWord) && !excludedSet.has(rawStr)) {
-                found = acc.slice();
-              }
-              return;
-            }
-            for (let i = 0; i < pool.length; i++) {
-              if ((usedMask & (1 << i)) !== 0) continue;
-              const card = pool[i];
-              const charOptions = allowMultiVariant
-                ? card.chars
-                : [card.chars[card.activeIndex || 0]];
-              for (let k = 0; k < charOptions.length; k++) {
-                acc.push({ char: charOptions[k], cardName: card.name });
-                dfs(usedMask | (1 << i), acc);
-                acc.pop();
-                if (found) return;
-              }
-            }
-          }
-          dfs(0, []);
-          return found;
-        }
-
         return null;
       }
 
@@ -2329,48 +2189,26 @@
           let cls = "step-pill";
           if (len === currentActiveLength) cls += " current";
           else if (len < currentActiveLength) cls += " done";
-          const disabledNote = len > maxLen ? " (手札不足)" : "";
+          const disabledNote = len > maxLen ? " (枚数不足)" : "";
           return '<span class="' + cls + '">' + len + "文字" + disabledNote + "</span>";
         }).join("");
       }
 
       function generateRandomWord() {
-        const sourceMode = document.getElementById("source-mode-select").value;
         const lengthMode = document.getElementById("length-mode-select").value;
-        const pool = getSourcePool(sourceMode);
+        const pool = getDeckPool();
         const excludedSet = getJudgedWordSet();
-        const allowMultiVariant = sourceMode === "deck";
 
         const sourceLabel = document.getElementById("current-source-label");
-        const rangeLabel = document.getElementById("current-range-label");
         const mainTextEl = document.getElementById("main-word-text");
         const badgesEl = document.getElementById("sub-word-badges");
-        const exhaustedEl = document.getElementById("exhausted-actions");
 
-        const btnQuickDeck = document.getElementById("btn-quick-source-deck");
-        const btnQuickHand = document.getElementById("btn-quick-source-hand");
-        if (btnQuickDeck && btnQuickHand) {
-          btnQuickDeck.className = sourceMode === "deck" ? "btn-sm btn-purple" : "btn-sm btn-neutral";
-          btnQuickHand.className = sourceMode === "hand" ? "btn-sm btn-primary" : "btn-sm btn-neutral";
-        }
-
-        sourceLabel.textContent = sourceMode === "deck"
-          ? "デッキ全体 (" + pool.length + "枚)"
-          : "現在の手札 (" + pool.length + "枚)";
-
-        const modeNames = {
-          sequential2to10: "2→3→4…10文字順",
-          priority2to4: "2〜4文字優先",
-          only2to4: "2〜4文字のみ",
-          uniform1to6: "1〜6文字均等"
-        };
-        rangeLabel.textContent = modeNames[lengthMode] || lengthMode;
+        sourceLabel.textContent = "デッキ全体 (" + pool.length + "枚)";
 
         if (pool.length === 0) {
           currentWord = [];
           mainTextEl.textContent = "---";
-          badgesEl.innerHTML = '<span class="raw-badge">カードがありません</span>';
-          exhaustedEl.style.display = "none";
+          badgesEl.innerHTML = '<span class="raw-badge">デッキにカードがありません</span>';
           renderStepProgressBar(lengthMode, 0);
           return;
         }
@@ -2381,17 +2219,16 @@
         if (lengthMode === "sequential2to10") {
           if (currentActiveLength < 2) currentActiveLength = 2;
           for (let len = currentActiveLength; len <= maxPossibleLen; len++) {
-            const found = pickCandidateForLength(pool, len, excludedSet, allowMultiVariant);
+            const found = pickCandidateForLength(pool, len, excludedSet);
             if (found) {
               currentActiveLength = len;
               candidate = found;
               break;
             }
           }
-          // もし2文字目以降に未出題が残っていた場合に備えて2から再走査
           if (!candidate) {
             for (let len = 2; len < currentActiveLength && len <= maxPossibleLen; len++) {
-              const found = pickCandidateForLength(pool, len, excludedSet, allowMultiVariant);
+              const found = pickCandidateForLength(pool, len, excludedSet);
               if (found) {
                 currentActiveLength = len;
                 candidate = found;
@@ -2412,7 +2249,7 @@
           if (lengths.length === 0) lengths = [pool.length];
 
           for (let i = 0; i < lengths.length; i++) {
-            const found = pickCandidateForLength(pool, lengths[i], excludedSet, allowMultiVariant);
+            const found = pickCandidateForLength(pool, lengths[i], excludedSet);
             if (found) {
               candidate = found;
               currentActiveLength = lengths[i];
@@ -2424,28 +2261,13 @@
         renderStepProgressBar(lengthMode, maxPossibleLen);
 
         if (!candidate) {
-          const autoExpand = document.getElementById("chk-auto-expand");
-          if (
-            sourceMode === "hand" &&
-            autoExpand &&
-            autoExpand.checked &&
-            hand.length < 10 &&
-            library.length > 0
-          ) {
-            showToast("現在の手札（" + hand.length + "枚）の未判定パターンが完了！自動で1枚追加します", "info");
-            drawOneCard(true);
-            return;
-          }
-
           currentWord = [];
           mainTextEl.textContent = "完了！";
           badgesEl.innerHTML =
-            '<span class="raw-badge">現在の条件（手札' + pool.length + "枚）の未判定パターンをすべて出し切りました！</span>";
-          exhaustedEl.style.display = "flex";
+            '<span class="raw-badge">現在のデッキ（' + pool.length + "枚）の未判定パターンをすべて出し切りました！</span>";
           return;
         }
 
-        exhaustedEl.style.display = "none";
         currentWord = candidate;
 
         const rawChars = candidate.map(function (x) { return x.char; });
@@ -2478,10 +2300,7 @@
         const choonStr = buildChoonReading(rawChars);
         const wordStr = choonStr || rawStr;
         const cardsLabel = currentWord.map(function (x) { return "[" + x.char + "]" + x.cardName; }).join(" + ");
-        const sourceMode = document.getElementById("source-mode-select").value;
-        const modeLabel = sourceMode === "deck" ? "デッキ全体" : "手札(" + hand.length + "枚)";
 
-        // 同一単語がすでにある場合は上書き更新し、重複行を作らない
         const existingIdx = history.findIndex(function (rec) {
           return rec.word === wordStr;
         });
@@ -2493,7 +2312,7 @@
           cards: cardsLabel,
           isYes: Boolean(isYes),
           deckName: currentDeckName,
-          mode: modeLabel,
+          mode: "デッキ全体",
           timestamp: new Date().toISOString()
         };
 
@@ -2502,6 +2321,7 @@
         }
         history.unshift(record);
 
+        saveAppStateToStorage();
         renderHistoryUI();
         generateRandomWord();
       }
@@ -2518,7 +2338,7 @@
       }
 
       // ==========================================
-      // 7. 履歴管理（1件編集・削除・統計・JSON共有マージ）
+      // 5. 履歴管理（1件編集・削除・統計・JSON共有マージ）
       // ==========================================
       function toggleHistoryRecord(id) {
         const rec = history.find(function (item) {
@@ -2527,6 +2347,7 @@
         if (!rec) return;
         rec.isYes = !rec.isYes;
         rec.timestamp = new Date().toISOString();
+        saveAppStateToStorage();
         renderHistoryUI();
         showToast("「" + rec.word + "」を「" + (rec.isYes ? "〇 ある" : "✕ ない") + "」に変更しました", "info");
       }
@@ -2541,6 +2362,7 @@
           skippedWords.delete(removed.word);
           skippedWords.delete(removed.raw);
         }
+        saveAppStateToStorage();
         renderHistoryUI();
         generateRandomWord();
         showToast("「" + removed.word + "」を履歴から削除しました", "info");
@@ -2584,7 +2406,7 @@
                     '<span style="font-size:0.8rem; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.75);">' + badgeText + "</span>" +
                   "</div>" +
                   '<div class="history-meta-line">' +
-                    escapeHtml((rec.deckName || "") + " / " + (rec.mode || "") + " ｜ " + (rec.cards || "")) +
+                    escapeHtml((rec.deckName || "") + " ｜ " + (rec.cards || "")) +
                   "</div>" +
                 "</div>" +
                 '<div class="history-actions">' +
@@ -2600,9 +2422,11 @@
       function buildExportJsonString() {
         const payload = {
           app: "kotodaman_word_simulator",
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           deckName: currentDeckName,
+          deckEntries: deckEntries,
+          savedDecks: savedDecks,
           records: history
         };
         return JSON.stringify(payload, null, 2);
@@ -2615,12 +2439,12 @@
         const a = document.createElement("a");
         const dateTag = new Date().toISOString().slice(0, 10);
         a.href = url;
-        a.download = "kotodaman_words_" + dateTag + ".json";
+        a.download = "kotodaman_data_" + dateTag + ".json";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast("JSONファイルをダウンロードしました（" + history.length + "件）", "success");
+        showToast("JSONファイルをダウンロードしました（ことば" + history.length + "件・デッキ情報含む）", "success");
       }
 
       function copyHistoryJsonToClipboard() {
@@ -2684,6 +2508,17 @@
             }
           });
 
+          if (parsed && Array.isArray(parsed.savedDecks)) {
+            parsed.savedDecks.forEach(function (sd) {
+              if (!sd || !sd.name || !Array.isArray(sd.entries)) return;
+              if (!savedDecks.some(function (existing) { return existing.name === sd.name; })) {
+                savedDecks.push(sd);
+              }
+            });
+          }
+
+          saveAppStateToStorage();
+          renderDeckUI();
           renderHistoryUI();
           generateRandomWord();
           showToast("JSON追記マージ完了：新規 " + addedCount + "件追加 / " + updatedCount + "件更新", "success");
@@ -2695,16 +2530,85 @@
       }
 
       // ==========================================
-      // 7.5 CPU対戦エンジン（公式フェイズ＆すごわざ＆戦闘）
+      // 6. CPU対戦エンジン（公式フェイズ＆すごわざ＆戦闘）
       // ==========================================
       let battleState = null;
       let cpuStepTimer = null;
+
+      function showBattleArrowEffect(sourceUid, targetUid, labelText, color, onComplete) {
+        if (!battleState) return;
+        battleState.activeFx = {
+          sourceUid: sourceUid,
+          targetUid: targetUid,
+          label: labelText || "",
+          color: color || "#f43f5e",
+          defeatedUids: new Set()
+        };
+        renderBattleUI();
+        setTimeout(function () {
+          if (battleState) {
+            battleState.activeFx = null;
+          }
+          if (typeof onComplete === "function") {
+            onComplete();
+          } else {
+            renderBattleUI();
+          }
+        }, 1150);
+      }
+
+      function openCardZoomModal(card, ownerLabel, canCastSkill) {
+        const overlay = document.getElementById("card-zoom-overlay");
+        const modal = document.getElementById("card-zoom-modal");
+        if (!overlay || !modal || !card) return;
+
+        const meta = CARD_MASTER[card.name] || {
+          atk: card.baseAtk || 300,
+          hp: card.maxHp || 300,
+          skillCode: card.skillCode || "none",
+          skillText: card.skillText || "このコトダマンは能力を持たない"
+        };
+        const atk = (card.baseAtk || meta.atk) + (card.tempAtkBonus || 0);
+        const curHp = typeof card.currentHp === "number" ? card.currentHp : meta.hp;
+        const maxHp = card.maxHp || meta.hp;
+
+        modal.innerHTML =
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+            '<span style="font-size:0.78rem; font-weight:800; background:#e0e7ff; color:#3730a3; padding:3px 10px; border-radius:999px;">' + escapeHtml(ownerLabel || "カード詳細") + "</span>" +
+            '<button type="button" class="btn-sm btn-neutral" id="btn-close-zoom">✕ 閉じる</button>' +
+          "</div>" +
+          '<div style="text-align:center; background:#f8fafc; border:2px solid #cbd5e1; border-radius:14px; padding:14px; margin-bottom:12px;">' +
+            '<div style="font-size:2.6rem; font-weight:900; color:#1e1b4b; line-height:1.15;">' + escapeHtml(card.chars.join(" / ")) + "</div>" +
+            '<div style="font-size:1.25rem; font-weight:900; margin-top:4px;">' + escapeHtml(card.name) + "</div>" +
+            '<div style="display:flex; justify-content:center; gap:14px; margin-top:10px; font-size:0.95rem; font-weight:900;">' +
+              '<span style="color:#e11d48; background:#ffe4e6; padding:3px 12px; border-radius:8px;">ATK ' + atk + "</span>" +
+              '<span style="color:#0284c7; background:#e0f2fe; padding:3px 12px; border-radius:8px;">HP ' + curHp + " / " + maxHp + "</span>" +
+            "</div>" +
+          "</div>" +
+          '<div style="background:#f5f3ff; border:2px solid #c4b5fd; border-radius:12px; padding:12px; margin-bottom:14px;">' +
+            '<div style="font-size:0.76rem; font-weight:900; color:#6d28d9; margin-bottom:4px;">能力・すごわざテキスト</div>' +
+            '<div style="font-size:0.88rem; font-weight:700; line-height:1.5; color:#1e293b;">' + escapeHtml(meta.skillText) + "</div>" +
+          "</div>" +
+          '<div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">' +
+            (canCastSkill
+              ? '<button type="button" class="btn-md btn-purple" id="btn-zoom-cast-skill" data-uid="' + escapeHtml(card.uid) + '">✨ このすごわざを発動する</button>'
+              : "") +
+            '<button type="button" class="btn-md btn-neutral" id="btn-close-zoom-bottom">閉じる</button>' +
+          "</div>";
+
+        overlay.classList.add("open");
+      }
+
+      function closeCardZoomModal() {
+        const overlay = document.getElementById("card-zoom-overlay");
+        if (overlay) overlay.classList.remove("open");
+      }
 
       function getCpuDelayMs() {
         const sel = document.getElementById("cpu-speed-select");
         const val = sel ? sel.value : "slow";
         if (val === "normal") return 900;
-        if (val === "step") return null; // 手動ステップ送り
+        if (val === "step") return null;
         return 1500;
       }
 
@@ -2896,9 +2800,9 @@
           over: false,
           winner: null,
           winReason: "",
-          turnNumber: 1, // ゲーム全体のターン数（1ターン目は先攻1ターン目）
+          turnNumber: 1,
           activeSide: playerFirst ? "player" : "cpu",
-          phase: "pick", // pick, call, skill, attack, draw
+          phase: "pick",
           player: {
             name: "あなた (" + currentDeckName + ")",
             deck: playerDeck.slice(4),
@@ -2914,9 +2818,9 @@
             grave: []
           },
           selectedPickUids: new Set(),
-          callWordSelection: [], // [{ uid, char }]
+          callWordSelection: [],
           selectedAttackerUid: null,
-          skillStep: null, // { casterUid, mode, step, firstTargetUid }
+          skillStep: null,
           pendingCpuCall: null,
           pendingCpuAttackers: [],
           pendingStepFn: null,
@@ -2958,7 +2862,6 @@
         battleState.pendingStepFn = null;
         battleState.activeFx = null;
 
-        // 場にいる全カードのターン限定フラグ・HPを初期化
         ["player", "cpu"].forEach(function (s) {
           battleState[s].field.forEach(function (c) {
             c.summonedThisTurn = false;
@@ -3016,7 +2919,6 @@
         renderBattleUI();
       }
 
-      // ① ピックフェイズ確定
       function confirmPlayerPickPhase() {
         if (!battleState || battleState.phase !== "pick") return;
         const p = battleState.player;
@@ -3040,7 +2942,6 @@
         advancePlayerPhase();
       }
 
-      // ② コールフェイズ：手札からことば作成＆場に出す
       function toggleCardInCallWord(uid) {
         if (!battleState || battleState.activeSide !== "player" || battleState.phase !== "call") return;
         const existingIdx = battleState.callWordSelection.findIndex(function (item) {
@@ -3080,11 +2981,9 @@
         const choon = buildChoonReading(rawChars);
         const wordStr = choon || rawStr;
 
-        const usedUids = new Set(battleState.callWordSelection.map(function (x) { return x.uid; }));
         const p = battleState.player;
         const deployed = [];
 
-        // 選択順に場へ出す
         battleState.callWordSelection.forEach(function (sel) {
           const cardIdx = p.hand.findIndex(function (c) { return c.uid === sel.uid; });
           if (cardIdx !== -1) {
@@ -3104,7 +3003,6 @@
           "#34d399"
         );
 
-        // 勝利条件チェック：コールフェイズ中に自分の場が7体以上
         if (p.field.length >= 7) {
           endBattleWithWinner("player", "コールフェイズ中に自分の場のコトダマンが" + p.field.length + "体（7体以上）になった！");
           return;
@@ -3113,7 +3011,6 @@
         advancePlayerPhase();
       }
 
-      // ③ スキルフェイズ（すごわざ）
       function startPlayerSkill(casterUid) {
         if (!battleState || battleState.phase !== "skill") return;
         const p = battleState.player;
@@ -3207,7 +3104,6 @@
         const caster = casterIdx !== -1 ? p.field[casterIdx] : null;
 
         if (st.step === "select_own_grave" && caster) {
-          // アジンガーX / おしゃーまん：自身を捨て札に置き、捨て札から1体場に出す
           p.field.splice(casterIdx, 1);
           p.grave.push(caster);
           const gIdx = p.grave.findIndex(function (c) { return c.uid === targetUid; });
@@ -3224,7 +3120,6 @@
         }
 
         if (st.step === "select_other_called_sacrifice" && caster) {
-          // カーン Step1：このターン出した他の1体を捨て札に置く
           const sacIdx = p.field.findIndex(function (c) { return c.uid === targetUid; });
           if (sacIdx !== -1) {
             const sac = p.field.splice(sacIdx, 1)[0];
@@ -3237,7 +3132,6 @@
         }
 
         if (st.step === "select_own_deck_deploy") {
-          // カーン Step2：山札から1体選び場に出し、山札をシャッフル
           const dIdx = p.deck.findIndex(function (c) { return c.uid === targetUid; });
           if (dIdx !== -1) {
             const summoned = p.deck.splice(dIdx, 1)[0];
@@ -3253,7 +3147,6 @@
         }
 
         if (st.step === "select_opp_field" && caster) {
-          // ハガイダカル：自身を捨て札に置き、相手の場から1体捨て札に置く
           const oppIdx = cpu.field.findIndex(function (c) { return c.uid === targetUid; });
           if (oppIdx !== -1) {
             const destroyed = cpu.field[oppIdx];
@@ -3283,7 +3176,6 @@
         }
 
         if (st.step === "select_own_grave_to_hand" && caster) {
-          // ましろ：自分の捨て札から1体選び手札に加える
           const gIdx = p.grave.findIndex(function (c) { return c.uid === targetUid; });
           if (gIdx !== -1) {
             const salvaged = p.grave.splice(gIdx, 1)[0];
@@ -3295,7 +3187,6 @@
         }
 
         if (st.step === "select_opp_grave" && caster) {
-          // タカラブニャン / トキメキ：相手の捨て札から1体選び山札の下に置く
           const ogIdx = cpu.grave.findIndex(function (c) { return c.uid === targetUid; });
           if (ogIdx !== -1) {
             const returned = cpu.grave.splice(ogIdx, 1)[0];
@@ -3307,7 +3198,6 @@
         }
 
         if (st.step === "select_other_called_buff" && caster) {
-          // コーシュ：このターン出した他の1体のATK+100
           const ally = p.field.find(function (c) { return c.uid === targetUid; });
           if (ally) {
             ally.tempAtkBonus += 100;
@@ -3318,7 +3208,6 @@
         }
 
         if (st.step === "select_own_hand_deploy" && caster) {
-          // ヨクミルノ：自身を手札に戻し、手札から1体場に出す
           p.field.splice(casterIdx, 1);
           p.hand.push(caster);
           const hIdx = p.hand.findIndex(function (c) { return c.uid === targetUid; });
@@ -3335,7 +3224,6 @@
         }
       }
 
-      // ④ アタックフェイズ
       function handlePlayerAttackClick(side, uid) {
         if (!battleState || battleState.activeSide !== "player" || battleState.phase !== "attack") return;
         const p = battleState.player;
@@ -3383,7 +3271,6 @@
         }
       }
 
-      // ⑤ ドローフェイズ（手札が4枚になるまで引く・0枚になったら即勝利）
       function executeDrawPhase(side) {
         if (!battleState || battleState.over) return;
         battleState.phase = "draw";
@@ -3402,13 +3289,11 @@
           addBattleLog("⑤ ドロー：" + actorLabel + "は既に手札が" + actor.hand.length + "枚あるためカードを引きませんでした（山札残り" + actor.deck.length + "枚）。", "#94a3b8");
         }
 
-        // 勝利条件チェック：ドローフェイズ中に自分の山札が0枚になったら即勝利
         if (actor.deck.length === 0) {
           endBattleWithWinner(side, "ドローフェイズ中に" + actorLabel + "の山札が0枚になった！");
           return;
         }
 
-        // ターン終了処理（生き残ったコトダマンのHPを元の値に戻す）
         ["player", "cpu"].forEach(function (s) {
           battleState[s].field.forEach(function (c) {
             c.currentHp = c.maxHp;
@@ -3421,9 +3306,6 @@
         beginTurn(nextSide);
       }
 
-      // ==========================================
-      // CPU 思考ルーチン（ステップ進行・全すごわざ・矢印演出付き）
-      // ==========================================
       function findBestCpuWord(cpuHand, maxLenLimit) {
         const dict = getBattleKnownDictionary();
         const maxLen = Math.min(cpuHand.length, maxLenLimit || cpuHand.length);
@@ -3456,7 +3338,6 @@
         search(0, []);
 
         if (!bestPlan && cpuHand.length > 0) {
-          // 辞書に2文字以上が見つからない場合は1文字「ことば」として1枚出す
           const c = cpuHand[0];
           bestPlan = {
             word: c.chars[0],
@@ -3472,7 +3353,6 @@
         const p = battleState.player;
         const isFirstTurn = battleState.turnNumber === 1;
 
-        // ① CPUピックフェイズ（手札が2枚以下で場に余剰がある場合は戻して手札を補充）
         if (battleState.phase === "pick") {
           if (!isFirstTurn && cpu.hand.length <= 2 && cpu.field.length >= 2) {
             const returned = cpu.field.pop();
@@ -3490,7 +3370,6 @@
           return;
         }
 
-        // ② CPUコールフェイズ
         if (battleState.phase === "call") {
           const plan = findBestCpuWord(cpu.hand, cpu.hand.length);
           battleState.pendingCpuCall = plan;
@@ -3500,7 +3379,6 @@
           return;
         }
 
-        // ③ CPUスキルフェイズ（全8種のすごわざを状況に応じて発動）
         if (battleState.phase === "skill") {
           if (isFirstTurn) {
             executeDrawPhase("cpu");
@@ -3517,7 +3395,6 @@
             const cIdx = cpu.field.findIndex(function (x) { return x.uid === c.uid; });
 
             if (c.skillCode === "destroy_opp_field" && p.field.length > 0) {
-              // ハガイダカル：相手の場の最もATKまたはHPが高いカードを破壊
               let bestTIdx = 0;
               for (let j = 1; j < p.field.length; j++) {
                 if (p.field[j].baseAtk > p.field[bestTIdx].baseAtk) bestTIdx = j;
@@ -3547,7 +3424,6 @@
             }
 
             if (c.skillCode === "tutor_deck_field" && cpu.deck.length > 0) {
-              // カーン：このターン出した他の1体を捨て札に置き、山札から高ATKカードを場に出す
               const otherCalled = cpu.field.filter(function (x) { return x.calledThisTurn && x.uid !== c.uid; });
               if (otherCalled.length > 0) {
                 otherCalled.sort(function (a, b) { return a.baseAtk - b.baseAtk; });
@@ -3573,7 +3449,6 @@
             }
 
             if (c.skillCode === "revive_self_discard" && cpu.grave.length > 0) {
-              // アジンガーX / おしゃーまん：自身を捨て札に置き、捨て札からより強いカードを蘇生
               const bestGrave = cpu.grave.slice().sort(function (a, b) { return b.baseAtk - a.baseAtk; })[0];
               if (bestGrave && bestGrave.baseAtk >= c.baseAtk) {
                 cpu.field.splice(cIdx, 1);
@@ -3635,7 +3510,6 @@
             }
 
             if (c.skillCode === "bounce_deploy_hand" && cpu.hand.length > 0) {
-              // ヨクミルノ：手札に自身よりATKの高いカードがあれば入れ替え
               const bestHand = cpu.hand.slice().sort(function (a, b) { return b.baseAtk - a.baseAtk; })[0];
               if (bestHand && bestHand.baseAtk > c.baseAtk) {
                 cpu.field.splice(cIdx, 1);
@@ -3670,7 +3544,6 @@
           return;
         }
 
-        // ④ CPUアタックフェイズ（1体ずつ矢印線＆演出つきで順番に攻撃・撃破時も矢印を表示してから除去）
         if (battleState.phase === "attack") {
           while (battleState.pendingCpuAttackers.length > 0) {
             const nextUid = battleState.pendingCpuAttackers.shift();
@@ -3752,7 +3625,6 @@
           return;
         }
 
-        // 承認されたので場に出す
         const deployedNames = [];
         plan.items.forEach(function (sel) {
           const idx = cpu.hand.findIndex(function (c) { return c.uid === sel.uid; });
@@ -3771,7 +3643,6 @@
         setBattleBanner("🤖 CPUが「" + plan.word + "」で " + deployedNames.join("・") + " を展開！");
         addBattleLog("② CPU展開：「" + plan.word + "」で " + deployedNames.join("・") + " を場に出しました！（CPUの場: " + cpu.field.length + "体）", "#34d399");
 
-        // 勝利条件チェック：コールフェイズ中にCPUの場が7体以上
         if (cpu.field.length >= 7) {
           endBattleWithWinner("cpu", "コールフェイズ中にCPUの場のコトダマンが" + cpu.field.length + "体（7体以上）になった！");
           return;
@@ -3791,9 +3662,6 @@
         scheduleNextCpuStep(runCpuTurnStep);
       }
 
-      // ==========================================
-      // CPU対戦 UI 描画
-      // ==========================================
       function renderFieldSlotsHtml(cards, owner) {
         const slots = [];
         for (let i = 0; i < 7; i++) {
@@ -3883,7 +3751,6 @@
           statusText.textContent = battleState.activeSide === "player" ? "あなたの行動フェイズです" : "CPUが行動中です…";
         }
 
-        // フェイズ表示更新
         const isFirstTurn = battleState.turnNumber === 1;
         document.querySelectorAll("#phase-stepper .phase-step").forEach(function (el) {
           const ph = el.getAttribute("data-phase");
@@ -3896,11 +3763,9 @@
           }
         });
 
-        // 場を描画
         document.getElementById("cpu-field-slots").innerHTML = renderFieldSlotsHtml(battleState.cpu.field, "cpu");
         document.getElementById("player-field-slots").innerHTML = renderFieldSlotsHtml(battleState.player.field, "player");
 
-        // あなたの手札を描画
         const selectedCallUids = new Set(battleState.callWordSelection.map(function (x) { return x.uid; }));
         const handGrid = document.getElementById("battle-player-hand-grid");
         handGrid.innerHTML = battleState.player.hand
@@ -3925,7 +3790,6 @@
           })
           .join("");
 
-        // 中央操作コンソールを描画
         const consoleEl = document.getElementById("battle-action-console");
         if (battleState.over) {
           consoleEl.innerHTML =
@@ -3968,7 +3832,6 @@
           return;
         }
 
-        // プレイヤーのターン操作UI
         if (battleState.phase === "pick") {
           consoleEl.innerHTML =
             '<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">' +
@@ -4112,10 +3975,9 @@
       }
 
       // ==========================================
-      // 8. イベントリスナー登録＆初期化
+      // 7. イベントリスナー登録＆初期化
       // ==========================================
       function bindEvents() {
-        // タブ切替
         const tabPlay = document.getElementById("tab-play");
         const tabBattle = document.getElementById("tab-battle");
         const tabDeck = document.getElementById("tab-deck");
@@ -4142,7 +4004,7 @@
         tabBattle.addEventListener("click", function () { switchMainTab("battle"); });
         tabDeck.addEventListener("click", function () { switchMainTab("deck"); });
 
-        // CPU対戦スタート・降参・操作イベント
+        // CPU対戦イベント
         document.getElementById("btn-start-battle").addEventListener("click", startNewBattle);
         document.getElementById("btn-surrender-battle").addEventListener("click", function () {
           if (battleState && !battleState.over) {
@@ -4153,7 +4015,6 @@
         document.getElementById("battle-arena").addEventListener("click", function (e) {
           if (!battleState) return;
 
-          // コマンドボタン
           const cmdBtn = e.target.closest("[data-battle-cmd]");
           if (cmdBtn) {
             const cmd = cmdBtn.getAttribute("data-battle-cmd");
@@ -4180,21 +4041,18 @@
             return;
           }
 
-          // コンソール内の「すごわざ発動」ボタン
           const castSkillBtn = e.target.closest("[data-cast-skill-uid]");
           if (castSkillBtn) {
             startPlayerSkill(castSkillBtn.getAttribute("data-cast-skill-uid"));
             return;
           }
 
-          // すごわざ対象選択ボタン（捨て札・山札リスト）
           const skillTargetBtn = e.target.closest("[data-skill-target-uid]");
           if (skillTargetBtn) {
             resolvePlayerSkillTarget(skillTargetBtn.getAttribute("data-skill-target-uid"));
             return;
           }
 
-          // コール中の文字タイルクリックで複数文字切替
           const wordTile = e.target.closest("[data-word-tile-idx]");
           if (wordTile) {
             const idx = parseInt(wordTile.getAttribute("data-word-tile-idx"), 10);
@@ -4202,7 +4060,6 @@
             return;
           }
 
-          // あなたの手札クリック
           const handCardEl = e.target.closest("[data-battle-hand-uid]");
           if (handCardEl) {
             const uid = handCardEl.getAttribute("data-battle-hand-uid");
@@ -4219,7 +4076,6 @@
             return;
           }
 
-          // 場のカードクリック（自分・CPU）
           const zoomBtn = e.target.closest("[data-zoom-field-owner]");
           if (zoomBtn) {
             e.stopPropagation();
@@ -4245,7 +4101,6 @@
             const uid = fieldCardEl.getAttribute("data-uid");
             const cardObj = battleState[owner].field.find(function (c) { return c.uid === uid; });
 
-            // CPUのターン中やゲーム終了後はクリックで拡大表示
             if (battleState.activeSide !== "player" || battleState.over) {
               if (cardObj) openCardZoomModal(cardObj, owner === "player" ? "あなたの場のコトダマン" : "CPUの場のコトダマン", false);
               return;
@@ -4262,7 +4117,6 @@
               if (battleState.skillStep) {
                 resolvePlayerSkillTarget(uid);
               } else if (cardObj) {
-                // スキルフェイズ中はいきなり消さず、拡大プレビューから発動ボタンで確認できるようにする
                 const canCast = owner === "player" && getSkillAvailability(cardObj, "player").canUse;
                 openCardZoomModal(cardObj, owner === "player" ? "あなたの場のコトダマン" : "CPUの場のコトダマン", canCast);
               }
@@ -4280,7 +4134,6 @@
           }
         });
 
-        // 拡大モーダル内の操作
         document.getElementById("card-zoom-overlay").addEventListener("click", function (e) {
           if (e.target.id === "card-zoom-overlay" || e.target.id === "btn-close-zoom" || e.target.id === "btn-close-zoom-bottom") {
             closeCardZoomModal();
@@ -4313,24 +4166,11 @@
           skipCurrentWord();
         });
 
-        // ステージ上の手札1枚追加ボタン
-        document.getElementById("btn-stage-add-one").addEventListener("click", function () {
-          drawOneCard(false);
-        });
-
-        // 全パターン完了時アクション
-        document.getElementById("btn-exhausted-add-one").addEventListener("click", function () {
-          drawOneCard(false);
-        });
-        document.getElementById("btn-exhausted-redraw").addEventListener("click", function () {
-          resetHandAndDraw(false);
-        });
-        document.getElementById("btn-exhausted-switch-deck").addEventListener("click", function () {
-          document.getElementById("source-mode-select").value = "deck";
+        document.getElementById("length-mode-select").addEventListener("change", function () {
+          currentActiveLength = 2;
           generateRandomWord();
         });
 
-        // キーボード左右矢印ショートカット
         document.addEventListener("keydown", function (e) {
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
           if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -4343,40 +4183,6 @@
             e.preventDefault();
             judgeWord(true);
           }
-        });
-
-        // 手札＆出題設定
-        document.getElementById("btn-quick-source-deck").addEventListener("click", function () {
-          document.getElementById("source-mode-select").value = "deck";
-          currentActiveLength = 2;
-          generateRandomWord();
-        });
-        document.getElementById("btn-quick-source-hand").addEventListener("click", function () {
-          document.getElementById("source-mode-select").value = "hand";
-          currentActiveLength = 2;
-          generateRandomWord();
-        });
-        document.getElementById("source-mode-select").addEventListener("change", function () {
-          currentActiveLength = 2;
-          generateRandomWord();
-        });
-        document.getElementById("length-mode-select").addEventListener("change", generateRandomWord);
-        document.getElementById("init-draw-select").addEventListener("change", function () {
-          resetHandAndDraw(false);
-        });
-        document.getElementById("btn-draw-one").addEventListener("click", function () {
-          drawOneCard(false);
-        });
-        document.getElementById("btn-reset-hand").addEventListener("click", function () {
-          resetHandAndDraw(false);
-        });
-
-        // 手札カードの文字切り替え（イベント委譲）
-        document.getElementById("hand-grid").addEventListener("click", function (e) {
-          const cardEl = e.target.closest(".hand-card.multi");
-          if (!cardEl) return;
-          const uid = cardEl.getAttribute("data-uid");
-          if (uid) cycleHandCardChar(uid);
         });
 
         // 履歴の1件操作（反転・削除）
@@ -4392,10 +4198,10 @@
           }
         });
 
-        // 履歴全消去
         document.getElementById("btn-clear-history").addEventListener("click", function () {
           history = [];
           skippedWords.clear();
+          saveAppStateToStorage();
           renderHistoryUI();
           generateRandomWord();
           showToast("判定履歴を消去しました", "info");
@@ -4437,6 +4243,29 @@
           }
         });
 
+        // マイデッキ保存・読込・削除
+        document.getElementById("btn-save-custom-deck").addEventListener("click", saveCurrentDeckToSlot);
+        document.getElementById("btn-export-deck-json").addEventListener("click", exportDeckJsonFile);
+        document.getElementById("input-import-deck-file").addEventListener("change", function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            importDeckJsonText(ev.target.result);
+            e.target.value = "";
+          };
+          reader.readAsText(file, "UTF-8");
+        });
+
+        document.getElementById("saved-decks-list").addEventListener("click", function (e) {
+          const btn = e.target.closest("button[data-slot-action]");
+          if (!btn) return;
+          const action = btn.getAttribute("data-slot-action");
+          const id = btn.getAttribute("data-id");
+          if (action === "load") loadSavedDeckSlot(id);
+          if (action === "del") deleteSavedDeckSlot(id);
+        });
+
         // デッキ構築操作
         document.getElementById("deck-catalog-grid").addEventListener("click", function (e) {
           const btn = e.target.closest("button[data-catalog-add]");
@@ -4455,8 +4284,9 @@
         document.getElementById("btn-clear-deck").addEventListener("click", function () {
           deckEntries = [];
           currentDeckName = "空のデッキ";
+          saveAppStateToStorage();
           renderDeckUI();
-          syncPlayDeckState();
+          generateRandomWord();
           showToast("デッキを空にしました", "info");
         });
 
@@ -4472,14 +4302,23 @@
       }
 
       // DOM読み込み完了後に起動
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", function () {
-          bindEvents();
-          loadPresetDeck("mashiro", true);
-        });
-      } else {
+      function initApp() {
         bindEvents();
-        loadPresetDeck("mashiro", true);
+        const restored = loadAppStateFromStorage();
+        if (restored) {
+          renderDeckUI();
+          renderHistoryUI();
+          generateRandomWord();
+        } else {
+          renderHistoryUI();
+          loadPresetDeck("mashiro", true);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
       }
     })();
   </script>
