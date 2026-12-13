@@ -1472,7 +1472,7 @@
         "せのびきゃく": { chars: ["せ", "ぜ"], unlimited: false, atk: 200, hp: 400, skillCode: "none", skillText: "このコトダマンは能力を持たない" },
         "タカラブニャン": { chars: ["た", "だ"], unlimited: false, atk: 300, hp: 300, skillCode: "opp_grave_bottom", skillText: "【すごわざ】相手の捨て札からコトダマンを1体選び、山札の下に置く。" },
         "ンヘループ": { chars: ["ん"], unlimited: false, atk: 200, hp: 300, skillCode: "none", skillText: "このコトダマンは能力を持たない" },
-        "カーン": { chars: ["か", "が"], unlimited: false, atk: 300, hp: 300, skillCode: "tutor_deck_field", skillText: "【すごわざ】このターン出した他のコトダマンを1体選び、捨て札に置く。その後、自分の山札からコトダマンを1体選び、場に出す。" },
+        "カーン": { chars: ["か", "が"], unlimited: false, atk: 300, hp: 300, skillCode: "tutor_grave_field", skillText: "【すごわざ】このターン出した他のコトダマンを1体選び、捨て札に置く。その後、自分の捨て札からコトダマンを1体選び、場に出す。" },
         "ハガイダカル": { chars: ["は", "ば", "ぱ"], unlimited: false, atk: 200, hp: 400, skillCode: "destroy_opp_field", skillText: "【すごわざ】このコトダマンを捨て札に置く。その後、相手の場からコトダマンを1体選び、捨て札に置く。" },
         "ましろ": { chars: ["ま"], unlimited: false, atk: 400, hp: 300, skillCode: "salvage_hand", skillText: "【すごわざ】自分の捨て札からコトダマンを1体選び、手札に加える。" },
         "ウェイ": { chars: ["う", "ぅ"], unlimited: true, atk: 200, hp: 300, skillCode: "none", skillText: "※このカードはデッキに何枚入れてもよい。" },
@@ -2534,9 +2534,23 @@
       // ==========================================
       let battleState = null;
       let cpuStepTimer = null;
+      let battleFxTimer = null;
+
+      function clearBattleFx() {
+        if (battleFxTimer) {
+          clearTimeout(battleFxTimer);
+          battleFxTimer = null;
+        }
+        if (battleState) {
+          battleState.activeFx = null;
+        }
+        const svg = document.getElementById("battle-fx-svg");
+        if (svg) svg.innerHTML = "";
+      }
 
       function showBattleArrowEffect(sourceUid, targetUid, labelText, color, onComplete) {
         if (!battleState) return;
+        clearBattleFx();
         battleState.activeFx = {
           sourceUid: sourceUid,
           targetUid: targetUid,
@@ -2545,10 +2559,8 @@
           defeatedUids: new Set()
         };
         renderBattleUI();
-        setTimeout(function () {
-          if (battleState) {
-            battleState.activeFx = null;
-          }
+        battleFxTimer = setTimeout(function () {
+          clearBattleFx();
           if (typeof onComplete === "function") {
             onComplete();
           } else {
@@ -2699,10 +2711,9 @@
         if (card.skillCode === "opp_grave_bottom" && opp.grave.length === 0) {
           return { canUse: false, reason: "相手の捨て札が0枚のため対象なし" };
         }
-        if (card.skillCode === "tutor_deck_field") {
+        if (card.skillCode === "tutor_grave_field") {
           const otherCalled = self.field.filter(function (c) { return c.calledThisTurn && c.uid !== card.uid; });
           if (otherCalled.length === 0) return { canUse: false, reason: "このターン出した他の味方がいない" };
-          if (self.deck.length === 0) return { canUse: false, reason: "山札が0枚" };
         }
         if (card.skillCode === "buff_other_100") {
           const otherCalled = self.field.filter(function (c) { return c.calledThisTurn && c.uid !== card.uid; });
@@ -2852,6 +2863,7 @@
 
       function beginTurn(side) {
         if (!battleState || battleState.over) return;
+        clearBattleFx();
         battleState.activeSide = side;
         battleState.selectedPickUids.clear();
         battleState.callWordSelection = [];
@@ -2860,7 +2872,6 @@
         battleState.pendingCpuCall = null;
         battleState.pendingCpuAttackers = [];
         battleState.pendingStepFn = null;
-        battleState.activeFx = null;
 
         ["player", "cpu"].forEach(function (s) {
           battleState[s].field.forEach(function (c) {
@@ -3036,10 +3047,10 @@
           return;
         }
 
-        if (code === "tutor_deck_field") {
+        if (code === "tutor_grave_field") {
           const otherCalled = p.field.filter(function (c) { return c.calledThisTurn && c.uid !== caster.uid; });
-          if (otherCalled.length === 0 || p.deck.length === 0) {
-            showToast("条件（このターン出した他のコトダマン＆山札）を満たしていません", "error");
+          if (otherCalled.length === 0) {
+            showToast("条件（このターン出した他のコトダマン）を満たしていません", "error");
             return;
           }
           battleState.skillStep = { casterUid: caster.uid, code: code, step: "select_other_called_sacrifice" };
@@ -3124,23 +3135,22 @@
           if (sacIdx !== -1) {
             const sac = p.field.splice(sacIdx, 1)[0];
             p.grave.push(sac);
-            addBattleLog("③ すごわざ：「" + caster.name + "」の効果で「" + sac.name + "」を捨て札に置いた。山札から1体選択します。", "#c084fc");
-            st.step = "select_own_deck_deploy";
+            addBattleLog("③ すごわざ：「" + caster.name + "」の効果で「" + sac.name + "」を捨て札に置いた。自分の捨て札から1体選択します。", "#c084fc");
+            st.step = "select_own_grave_deploy";
             renderBattleUI();
           }
           return;
         }
 
-        if (st.step === "select_own_deck_deploy") {
-          const dIdx = p.deck.findIndex(function (c) { return c.uid === targetUid; });
-          if (dIdx !== -1) {
-            const summoned = p.deck.splice(dIdx, 1)[0];
-            p.deck = shuffle(p.deck);
+        if (st.step === "select_own_grave_deploy") {
+          const gIdx = p.grave.findIndex(function (c) { return c.uid === targetUid; });
+          if (gIdx !== -1) {
+            const summoned = p.grave.splice(gIdx, 1)[0];
             summoned.summonedThisTurn = true;
             summoned.canAttack = true;
             summoned.currentHp = summoned.maxHp;
             p.field.push(summoned);
-            addBattleLog("③ すごわざ：山札から「" + summoned.name + "」を場に出した！", "#c084fc");
+            addBattleLog("③ すごわざ：自分の捨て札から「" + summoned.name + "」を場に出した！", "#c084fc");
           }
           advancePlayerPhase();
           return;
@@ -3273,6 +3283,7 @@
 
       function executeDrawPhase(side) {
         if (!battleState || battleState.over) return;
+        clearBattleFx();
         battleState.phase = "draw";
         const actor = battleState[side];
         let drawnCount = 0;
@@ -3422,29 +3433,30 @@
               }
               break;
             }
-
-            if (c.skillCode === "tutor_deck_field" && cpu.deck.length > 0) {
+            if (c.skillCode === "tutor_grave_field") {
               const otherCalled = cpu.field.filter(function (x) { return x.calledThisTurn && x.uid !== c.uid; });
               if (otherCalled.length > 0) {
                 otherCalled.sort(function (a, b) { return a.baseAtk - b.baseAtk; });
                 const sac = otherCalled[0];
-                const sacIdx = cpu.field.findIndex(function (x) { return x.uid === sac.uid; });
-                cpu.field.splice(sacIdx, 1);
-                cpu.grave.push(sac);
+                const bestInGrave = cpu.grave.slice().sort(function (a, b) { return b.baseAtk - a.baseAtk; })[0];
+                if (bestInGrave && bestInGrave.baseAtk > sac.baseAtk) {
+                  const sacIdx = cpu.field.findIndex(function (x) { return x.uid === sac.uid; });
+                  cpu.field.splice(sacIdx, 1);
+                  cpu.grave.push(sac);
 
-                cpu.deck.sort(function (a, b) { return b.baseAtk - a.baseAtk; });
-                const summoned = cpu.deck.shift();
-                cpu.deck = shuffle(cpu.deck);
-                summoned.summonedThisTurn = true;
-                summoned.canAttack = true;
-                summoned.currentHp = summoned.maxHp;
-                cpu.field.push(summoned);
+                  const gIdx = cpu.grave.findIndex(function (x) { return x.uid === bestInGrave.uid; });
+                  const summoned = cpu.grave.splice(gIdx, 1)[0];
+                  summoned.summonedThisTurn = true;
+                  summoned.canAttack = true;
+                  summoned.currentHp = summoned.maxHp;
+                  cpu.field.push(summoned);
 
-                showBattleArrowEffect(c.uid, summoned.uid, "山札から召喚！", "#c084fc");
-                setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」で「" + sac.name + "」を犠牲に山札から「" + summoned.name + "」を召喚！");
-                addBattleLog("③ CPUすごわざ：「" + c.name + "」の効果で「" + sac.name + "」を捨て札に置き、山札から「" + summoned.name + "」を場に出した！", "#c084fc");
-                usedSkill = true;
-                break;
+                  showBattleArrowEffect(c.uid, summoned.uid, "捨て札から召喚！", "#c084fc");
+                  setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」で「" + sac.name + "」を捨て札に置き、捨て札から「" + summoned.name + "」を召喚！");
+                  addBattleLog("③ CPUすごわざ：「" + c.name + "」の効果で「" + sac.name + "」を捨て札に置き、自分の捨て札から「" + summoned.name + "」を場に出した！", "#c084fc");
+                  usedSkill = true;
+                  break;
+                }
               }
             }
 
@@ -3897,11 +3909,11 @@
                   return '<button type="button" class="btn-sm btn-primary" data-skill-target-uid="' + escapeHtml(c.uid) + '">' + escapeHtml(c.name) + "（" + escapeHtml(c.chars.join("/")) + "）</button>";
                 })
                 .join(" ");
-            } else if (step === "select_own_deck_deploy") {
-              guide = "自分の山札から場に出すコトダマンを1体選んでください：";
-              listHtml = battleState.player.deck
+            } else if (step === "select_own_grave_deploy") {
+              guide = "自分の捨て札から場に出すコトダマンを1体選んでください：";
+              listHtml = battleState.player.grave
                 .map(function (c) {
-                  return '<button type="button" class="btn-sm btn-success" data-skill-target-uid="' + escapeHtml(c.uid) + '">' + escapeHtml(c.name) + "（" + escapeHtml(c.chars.join("/")) + "）</button>";
+                  return '<button type="button" class="btn-sm btn-success" data-skill-target-uid="' + escapeHtml(c.uid) + '">' + escapeHtml(c.name) + "（" + escapeHtml(c.chars.join("/")) + " / ATK" + c.baseAtk + "）</button>";
                 })
                 .join(" ");
             } else if (step === "select_opp_grave") {
