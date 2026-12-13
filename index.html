@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>コトダマンTCG - 1画面バトル</title>
+<title>コトダマンTCG</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -30,10 +30,9 @@
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   }
 
-  /* 全体レイアウト: 100dvh 固定 */
   #app {
     display: grid;
-    grid-template-rows: 36px 1fr 118px 1fr 146px;
+    grid-template-rows: 36px 1fr 126px 1fr 148px;
     height: 100dvh;
     width: 100%;
     max-width: 1200px;
@@ -42,7 +41,7 @@
     gap: 4px;
   }
 
-  /* 1. トップバー（進行状況・フェイズ・山札情報） */
+  /* 1. トップバー */
   .topbar {
     display: flex;
     align-items: center;
@@ -75,14 +74,14 @@
   }
   .stats-inline {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
     white-space: nowrap;
   }
   .btn-mini {
     background: #334155;
     color: #fff;
-    border: none;
+    border: 1px solid #475569;
     border-radius: 6px;
     padding: 3px 8px;
     font-size: 11px;
@@ -90,8 +89,9 @@
     font-weight: 700;
   }
   .btn-mini:hover { background: #475569; }
+  .btn-mini.accent { background: #0369a1; border-color: #38bdf8; }
 
-  /* 2 & 4. フィールドエリア（相手場 / 自分場） */
+  /* 2 & 4. フィールドエリア */
   .field-zone {
     background: rgba(30, 41, 59, 0.55);
     border: 1px solid var(--border);
@@ -100,7 +100,6 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    position: relative;
   }
   .zone-header {
     display: flex;
@@ -135,6 +134,12 @@
     min-height: 0;
     overflow-x: auto;
     overflow-y: hidden;
+    padding: 2px;
+  }
+  .cards-row.drag-over {
+    background: rgba(56, 189, 248, 0.12);
+    border-radius: 8px;
+    outline: 1px dashed var(--accent);
   }
 
   /* 3. 中央アクション＆ことば作成ドック */
@@ -151,7 +156,7 @@
   .dock-left {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
   }
   .guide-line {
@@ -180,12 +185,17 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 54px;
+    min-height: 62px;
     background: var(--panel-2);
-    border: 1px dashed #475569;
+    border: 2px dashed #475569;
     border-radius: 8px;
     padding: 4px 8px;
     overflow-x: auto;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .word-builder-bar.drag-over {
+    border-color: var(--accent-2);
+    background: rgba(245, 158, 11, 0.12);
   }
   .word-slot {
     display: flex;
@@ -195,13 +205,34 @@
     border: 1px solid var(--accent);
     border-radius: 6px;
     padding: 2px 6px;
-    min-width: 48px;
+    min-width: 54px;
+    cursor: grab;
+    transition: transform 0.1s, opacity 0.1s;
+  }
+  .word-slot:active { cursor: grabbing; }
+  .word-slot.dragging { opacity: 0.4; }
+  .word-slot.drop-target {
+    border-color: var(--accent-2);
+    box-shadow: -3px 0 0 var(--accent-2);
+  }
+  .word-slot-top {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
   }
   .word-slot-char {
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 900;
     color: #fff;
     line-height: 1.1;
+  }
+  .word-slot-name {
+    font-size: 8px;
+    color: var(--muted);
+    max-width: 44px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .word-slot-controls {
     display: flex;
@@ -231,12 +262,44 @@
     white-space: nowrap;
     padding-left: 8px;
   }
+
+  /* スキル選択チップ（③スキルフェイズ用） */
+  .skill-choice-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    background: #1e293b;
+    border: 1px solid var(--purple);
+    border-radius: 7px;
+    padding: 4px 8px;
+    color: #fff;
+    cursor: pointer;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .skill-choice-btn:hover {
+    background: rgba(168, 85, 247, 0.25);
+  }
+  .skill-choice-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #e9d5ff;
+  }
+  .skill-choice-sub {
+    font-size: 9px;
+    color: #cbd5e1;
+    max-width: 190px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .dock-right {
     display: flex;
     flex-direction: column;
     gap: 5px;
     align-items: stretch;
-    min-width: 150px;
+    min-width: 156px;
   }
   .btn-primary {
     background: linear-gradient(135deg, #0284c7, #2563eb);
@@ -278,11 +341,11 @@
     min-height: 0;
   }
 
-  /* カードデザイン（コンパクト＆高視認性） */
+  /* カードデザイン */
   .card {
-    width: 86px;
+    width: 88px;
     height: 100%;
-    max-height: 112px;
+    max-height: 114px;
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
     border: 2px solid #475569;
     border-radius: 8px;
@@ -295,9 +358,11 @@
     transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
     flex-shrink: 0;
   }
+  .hand-zone .card { cursor: grab; }
+  .hand-zone .card:active { cursor: grabbing; }
   .field-zone .card {
-    width: 82px;
-    max-height: 98px;
+    width: 84px;
+    max-height: 100px;
   }
   .card:hover {
     transform: translateY(-2px);
@@ -305,20 +370,27 @@
   }
   .card.selected {
     border-color: var(--accent-2);
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45);
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55);
     transform: translateY(-4px);
   }
   .card.actionable {
     border-color: var(--ok);
-    box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+  }
+  .card.skill-ready {
+    border-color: var(--purple);
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.45);
   }
   .card.targetable {
     border-color: var(--danger);
-    box-shadow: 0 0 8px rgba(239, 68, 68, 0.45);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
   }
   .card.in-word {
-    opacity: 0.45;
+    opacity: 0.38;
     border-style: dashed;
+  }
+  .card.dragging {
+    opacity: 0.45;
   }
 
   .card-top {
@@ -393,8 +465,11 @@
     background: var(--ok);
     color: #052e16;
   }
+  .state-dot.purple {
+    background: var(--purple);
+    color: #fff;
+  }
 
-  /* カード詳細ツールチップ（下部固定バー右側に常時プレビュー） */
   .inspector-box {
     font-size: 11px;
     color: #cbd5e1;
@@ -405,10 +480,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 58%;
+    max-width: 64%;
   }
 
-  /* モーダル（開始設定 / 選択対象 / 勝敗 / ログ） */
+  /* モーダル */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -425,9 +500,9 @@
     border: 1px solid #475569;
     border-radius: 14px;
     padding: 18px;
-    max-width: 480px;
+    max-width: 520px;
     width: 100%;
-    max-height: 85dvh;
+    max-height: 86dvh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -475,6 +550,50 @@
     border-bottom: 1px solid #334155;
     padding-bottom: 3px;
   }
+
+  /* カスタム辞書エディタ用 */
+  .dict-input-row {
+    display: flex;
+    gap: 6px;
+  }
+  .dict-input {
+    flex: 1;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #fff;
+    font-size: 13px;
+  }
+  .dict-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .dict-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+  .dict-tag button {
+    background: none;
+    border: none;
+    color: #f87171;
+    cursor: pointer;
+    font-weight: 900;
+    font-size: 12px;
+  }
 </style>
 </head>
 <body>
@@ -493,6 +612,7 @@
       <span id="turnCounter">Turn 1</span>
       <span>相手山札:<b id="cpuDeckCnt">25</b> 捨:<b id="cpuGraveCnt">0</b> 手:<b id="cpuHandCnt">4</b></span>
       <span>自分山札:<b id="myDeckCnt">25</b> 捨:<b id="myGraveCnt">0</b></span>
+      <button class="btn-mini accent" id="btnDict">辞書編集(<span id="dictCountBadge">0</span>)</button>
       <button class="btn-mini" id="btnLog">ログ</button>
       <button class="btn-mini" id="btnRestart">再戦</button>
     </div>
@@ -517,9 +637,7 @@
         <span class="turn-tag" id="turnOwnerTag">あなたのターン</span>
         <span class="guide-text" id="guideText">開始設定を行ってください</span>
       </div>
-      <div class="word-builder-bar" id="wordBuilderBar">
-        <span style="font-size:11px;color:#64748b;" id="wordPlaceholder">手札をクリックして「ことば」を作成</span>
-      </div>
+      <div class="word-builder-bar" id="wordBuilderBar"></div>
     </div>
     <div class="dock-right">
       <button class="btn-primary" id="btnMainAction">ことばをコール</button>
@@ -537,7 +655,7 @@
         <span>自分の場</span>
         <span class="count-badge"><span id="myFieldCnt">0</span> / 7体</span>
       </div>
-      <span style="font-size:11px;color:#94a3b8;">緑枠＝このターン行動可能</span>
+      <span id="myFieldHint" style="font-size:11px;color:#94a3b8;">ドラッグ＆ドロップで操作可能</span>
     </div>
     <div class="cards-row" id="myFieldRow"></div>
   </div>
@@ -546,7 +664,7 @@
   <div class="hand-zone">
     <div class="zone-header">
       <div class="zone-title">
-        <span>自分の手札 (<span id="myHandCnt">0</span>枚)</span>
+        <span>自分の手札 (<span id="myHandCnt">0</span>枚) — ドラッグで並び替え＆上へドロップ</span>
       </div>
       <div class="inspector-box" id="inspectorBox">カードにカーソルを合わせると「すごわざ」詳細を表示</div>
     </div>
@@ -569,15 +687,50 @@
         <div style="font-size:11px;color:#94a3b8;margin-top:4px;">ウェイ×9 / ユーキ / ヨクミルノ / コーシュ 他</div>
       </button>
     </div>
-    <label style="font-size:12px;display:flex;align-items:center;gap:6px;color:#cbd5e1;">
-      <input type="checkbox" id="strictDictCheck" />
-      辞書判定を厳密にする（未登録語を弾く / OFFなら自由コール可）
-    </label>
-    <div style="font-size:12px;font-weight:800;margin-top:4px;">じゃんけんで先攻・後攻を決定：</div>
+    <div style="font-size:11px;color:#94a3b8;background:#0f172a;padding:8px;border-radius:8px;border:1px solid #334155;">
+      ※ 辞書は上部の「辞書編集」からいつでも自分で追加・編集できます。未登録の言葉もコール時に確認して使えます。
+    </div>
+    <div style="font-size:12px;font-weight:800;margin-top:2px;">じゃんけんで先攻・後攻を決定：</div>
     <div class="rps-row">
       <button class="rps-btn" data-hand="rock">✊ グー</button>
       <button class="rps-btn" data-hand="scissors">✌️ チョキ</button>
       <button class="rps-btn" data-hand="paper">🖐 パー</button>
+    </div>
+  </div>
+</div>
+
+<!-- カスタム辞書エディタモーダル -->
+<div class="modal-backdrop hidden" id="dictModal">
+  <div class="modal-card">
+    <div class="modal-title">マイ辞書エディタ（自動保存）</div>
+    <div style="font-size:12px;color:#cbd5e1;">使える「ことば」（ひらがな・カタカナ・長音「ー」）を自由に追加・削除できます。CPUもこの辞書を参照して単語を作ります。</div>
+    <div class="dict-input-row">
+      <input type="text" id="dictNewWordInput" class="dict-input" placeholder="例: いか、うお、さいかい、こうこう..." />
+      <button class="btn-primary" id="btnAddDictWord" style="padding:6px 12px;">追加</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8;">
+      <span>登録済み単語一覧（クリックで削除）</span>
+      <button class="btn-mini" id="btnResetDefaultDict">初期サンプルに戻す</button>
+    </div>
+    <div class="dict-tags" id="dictTagsContainer"></div>
+    <div style="display:flex;gap:6px;">
+      <input type="text" id="dictBulkInput" class="dict-input" placeholder="スペースや読点区切りで一括追加（例: あい かさ たいよう）" style="font-size:11px;" />
+      <button class="btn-secondary" id="btnBulkAddDict">一括追加</button>
+    </div>
+    <button class="btn-primary" id="btnCloseDict">閉じる</button>
+  </div>
+</div>
+
+<!-- 未登録語コール確認モーダル -->
+<div class="modal-backdrop hidden" id="confirmWordModal">
+  <div class="modal-card">
+    <div class="modal-title">辞書に未登録の「ことば」です</div>
+    <div id="confirmWordText" style="font-size:14px;color:#f8fafc;font-weight:700;"></div>
+    <div style="font-size:12px;color:#cbd5e1;">この言葉を認めて場に出しますか？（同時にマイ辞書へ登録することもできます）</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <button class="btn-primary" id="btnConfirmAndSaveWord">マイ辞書に登録してコールする</button>
+      <button class="btn-secondary" id="btnConfirmOnlyWord">登録せず今回だけコールする</button>
+      <button class="btn-secondary" id="btnCancelWord">作り直す</button>
     </div>
   </div>
 </div>
@@ -724,42 +877,37 @@
     ]
   };
 
-  // 内蔵辞書（主な成立単語セット）
-  const DICT = new Set([
-    'あい','あか','あさ','あせ','あだ','あたん','あは','あま','あん','いか','いさ','いざ','いた','いだ','いは','いま','いん',
-    'かあ','かい','かさ','かせ','かぜ','かた','かだ','かは','かば','かぱ','かま','かん','がい','がさ','がた','がま','がん',
-    'さあ','さい','さか','さが','ささ','させ','さた','さは','さま','さん','ざい','ざか','ざせ','ざた','ざま','ざん',
-    'せい','せか','せき','せさ','せた','せは','せま','せん','ぜい','ぜん',
-    'たい','たか','たさ','たせ','たた','ただ','たは','たま','たん','だい','だか','ださ','だせ','だた','だま','だん',
-    'はい','はか','はが','はさ','はせ','はた','はだ','はは','はぱ','はま','はん','ばい','ばか','ばさ','ばた','ばば','ばん','ぱい','ぱせ','ぱた','ぱぱ','ぱん',
-    'まい','まか','まが','まさ','まざ','ませ','また','まだ','まは','まま','まん',
-    'あいさ','あいか','あいた','あいま','あかい','あかさ','あかせ','あかた','あかま','あかん','あさい','あさせ','あさた','あさは','あさま','あさん',
-    'いかい','いかさ','いかた','いかだ','いかん','いさい','いさか','いさま','いさん','いたい','いたさ','いたま','いたん','いだか','いまだ','いまん',
-    'かいか','かいさ','かいせ','かいた','かいだ','かいは','かいま','かかん','かさか','かさせ','かさた','かさば','かさね','かたい','かたさ','かたは','かたま','かたん',
-    'さいか','さいせ','さいた','さいだ','さいは','さいま','さかい','さかさ','さかせ','さかた','さかな','さかば','さかま','さかん','ささい','させん','さたん','さまい',
-    'せいか','せいが','せいさ','せいざ','せいた','せいは','せいま','せかい','せかせ','せかた','せがん','せたい','せんい','せんか','せんさ','せんた','せんば','せんま',
-    'たいか','たいが','たいさ','たいせ','たいた','たいは','たいま','たかい','たかさ','たかせ','たかた','たかは','たかま','たかん','たさい','たたか','たたん','たまか','たまさ','たまは','たまん',
-    'はいか','はいせ','はいた','はいだ','はいぱ','はかい','はかせ','はかた','はがた','はさい','はさみ','はさん','はたい','はたか','はたけ','はたさ','はだし','はたん','はまい','はまさ','はんい','はんか','はんさ','はんせ','はんた','はんば','はんぱ','はんま',
-    'まいか','まいさ','まいせ','まいた','まいだ','まいは','まいま','まかい','まかせ','まかた','まかな','まがん','まさい','まさか','まさた','まさに','まさば','まさは','まさん','またい','またか','またせ','またた','またば','またま','まはん','まんい','まんか','まんが','まんさ','まんせ','まんた','まんぱ',
-    'うお','うく','うぐ','うこ','うご','うそ','うつ','うと','うど','うゆ','うよ',
-    'おう','おく','おぐ','おこ','おご','おそ','おつ','おと','おど','おゆ','およ',
-    'くう','くお','くく','くぐ','くこ','くそ','くつ','くと','くど','くゆ','くよ','ぐう','ぐそ','ぐつ','ぐと',
-    'こう','こお','こく','こぐ','ここ','ごご','こそ','こつ','こと','ごと','こゆ','こよ','ごう','ごく','ごこ','ごそ','ごつ','ごと',
-    'そう','そお','そく','そぐ','そこ','そそ','そつ','そと','ぞう','ぞく','ぞこ','ぞつ',
-    'つう','つく','つぐ','つこ','つそ','つつ','つと','つど','つゆ','つよ',
-    'とう','とお','とく','とぐ','とこ','とそ','とつ','とと','とど','とゆ','とよ','どう','どく','どこ','どそ','どつ','どと',
-    'ゆう','ゆお','ゆく','ゆこ','ゆそ','ゆつ','ゆと','ゆよ',
-    'よう','よお','よく','よこ','よご','よそ','よつ','よと','よど','よゆ','よよ',
-    'うごく','うそこ','うそつ','うとく','うつう','うつく','うつそ','うつつ','うとう','うとと','うよく',
-    'おうく','おうこ','おうそ','おうと','おうよ','おくう','おくそ','おくと','おぐそ','おこう','おこお','おこく','おこそ','おこつ','おこと','おごそ','おごつ','おそう','おそく','おそこ','おそつ','おそと','おとう','おとく','おとこ','おとそ','おとつ','おとと','おどく','おどこ','おどそ','おどつ','およぐ',
-    'くうこ','くうそ','くうと','くうよ','くおく','くこう','くこく','くこと','くそう','くそく','くそこ','くそつ','くそと','くつう','くつく','くつそ','くつと','くとう','くとく','くとこ','くとそ','くとつ','くとと',
-    'こうう','こうお','こうく','こうこ','こうご','こうそ','こうつ','こうと','こうど','こうゆ','こうよ','こおく','こおこ','こおそ','こおと','こくう','こくお','こくそ','こくと','こくど','こくよ','ここう','ここく','ここの','ここつ','ここと','こそく','こそと','こつう','こつく','こつこ','こつそ','こつと','ことう','ことく','ことこ','ことそ','ことつ','ことと','ことよ','ごうう','ごうく','ごうこ','ごうそ','ごうつ','ごうと','ごくう','ごくそ','ごくと','ごこう','ごこく','ごこと','ごそう','ごそく','ごそと','ごつう','ごつく','ごつこ','ごつそ','ごつと','ごとう','ごとく','ごとこ','ごとそ','ごとつ','ごとと',
-    'そうう','そうお','そうく','そうこ','そうご','そうそ','そうつ','そうと','そうど','そうゆ','そうよ','そおく','そおこ','そおそ','そおと','そくう','そくお','そくそ','そくと','そくど','そくよ','そこう','そこく','そこそ','そこつ','そこと','そそう','そそく','そそと','そつう','そつく','そつこ','そつそ','そつと','そとう','そとく','そとこ','そとそ','そとつ','そとと','ぞうく','ぞうこ','ぞうそ','ぞうつ','ぞうと','ぞくう','ぞくそ','ぞくと','ぞこう','ぞこく','ぞこと',
-    'つうう','つうお','つうく','つうこ','つうそ','つうつ','つうと','つうよ','つくう','つくそ','つくと','つくよ','つこう','つこく','つこと','つそう','つそく','つそと','つつう','つつく','つつこ','つつそ','つつと','つとう','つとく','つとこ','つとそ','つとつ','つとと',
-    'とうう','とうお','とうく','とうこ','とうご','とうそ','とうつ','とうと','とうど','とうゆ','とうよ','とおく','とおこ','とおそ','とおと','とくう','とくお','とくそ','とくと','とくど','とくよ','とこう','とこく','とこそ','とこつ','とこと','とそう','とそく','とそと','とつう','とつく','とつこ','とつそ','とつと','ととう','ととく','ととこ','ととそ','ととつ','ととと','どうう','どうく','どうこ','どうそ','どうつ','どうと','どくう','どくそ','どくと','どこう','どこく','どこと',
-    'ゆうう','ゆうお','ゆうく','ゆうこ','ゆうそ','ゆうつ','ゆうと','ゆうよ','ゆこう','ゆこく','ゆこと','ゆそう','ゆそく','ゆそと','ゆつう','ゆつく','ゆつこ','ゆつそ','ゆつと','ゆとう','ゆとく','ゆとこ','ゆとそ','ゆとつ','ゆとと',
-    'ようう','ようお','ようく','ようこ','ようご','ようそ','ようつ','ようと','ようど','ようゆ','ようよ','よおく','よおこ','よおそ','よおと','よくう','よくお','よくそ','よくと','よくど','よくよ','よこう','よこく','よこそ','よこつ','よこと','よそう','よそく','よそと','よつう','よつく','よつこ','よつそ','よつと','よとう','よとく','よとこ','よとそ','よとつ','よとと'
-  ]);
+  // ===== 最小限の初期サンプル辞書 ＋ localStorageカスタム辞書 =====
+  const STORAGE_DICT_KEY = 'kotodaman_tcg_custom_dict_v1';
+  const DEFAULT_MINI_DICT = [
+    'あい', 'いか', 'かさ', 'せかい', 'たか', 'はい', 'ぱん', 'まい',
+    'うお', 'おく', 'くつ', 'こい', 'そう', 'つく', 'とく', 'ゆく', 'よく'
+  ];
+
+  function loadCustomDict() {
+    try {
+      const raw = localStorage.getItem(STORAGE_DICT_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return new Set(arr);
+      }
+    } catch (_) {}
+    return new Set(DEFAULT_MINI_DICT);
+  }
+
+  let customDict = loadCustomDict();
+  function saveCustomDict() {
+    try {
+      localStorage.setItem(STORAGE_DICT_KEY, JSON.stringify([...customDict]));
+    } catch (_) {}
+    updateDictBadge();
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  function updateDictBadge() {
+    $('dictCountBadge').textContent = customDict.size;
+  }
 
   // ===== ゲーム状態 =====
   let uidCounter = 1;
@@ -784,25 +932,27 @@
   const state = {
     started: false,
     over: false,
-    strictDict: false,
     turnCount: 1,
-    activeSide: 'player', // 'player' | 'cpu'
+    activeSide: 'player',
     phase: 2, // 1:ピック, 2:コール, 3:スキル, 4:アタック, 5:ドロー
     player: { deck: [], hand: [], field: [], grave: [] },
     cpu: { deck: [], hand: [], field: [], grave: [] },
-    // 操作用一時データ
     pickSelected: new Set(),
     wordSlots: [], // [{ uid, charIdx, useLong }]
     selectedAttackerUid: null,
     logs: []
   };
 
-  // DOM参照
-  const $ = (id) => document.getElementById(id);
+  // ドラッグ＆ドロップ管理
+  const dragState = {
+    type: null, // 'hand' | 'slot' | 'attacker'
+    uid: null,
+    slotIndex: null
+  };
 
   function addLog(msg) {
     state.logs.unshift(`[T${state.turnCount}] ${msg}`);
-    if (state.logs.length > 80) state.logs.pop();
+    if (state.logs.length > 100) state.logs.pop();
   }
 
   function shuffle(arr) {
@@ -821,12 +971,10 @@
     let cWin = false;
     let reason = '';
 
-    // 勝利条件1: コールフェイズ中に場が7体以上
     if (triggerPhase === 'call') {
       if (p.field.length >= 7) { pWin = true; reason = '自分の場にコトダマンが7体以上揃った！'; }
       if (c.field.length >= 7) { cWin = true; reason = '相手の場にコトダマンが7体以上揃った！'; }
     }
-    // 勝利条件2: ドローフェイズ中に山札が0枚
     if (triggerPhase === 'draw') {
       if (p.deck.length === 0) { pWin = true; reason = 'ドローフェイズ中に自分の山札が0枚になった！'; }
       if (c.deck.length === 0) { cWin = true; reason = 'ドローフェイズ中に相手の山札が0枚になった！'; }
@@ -871,7 +1019,6 @@
     state.cpu.field = [];
     state.cpu.grave = [];
 
-    // 初期手札4枚ずつ
     for (let i = 0; i < 4; i++) {
       state.player.hand.push(state.player.deck.pop());
       state.cpu.hand.push(state.cpu.deck.pop());
@@ -879,16 +1026,15 @@
 
     if (playerFirst) {
       state.activeSide = 'player';
-      state.cpu.hand.push(state.cpu.deck.pop()); // 後攻+1枚
+      state.cpu.hand.push(state.cpu.deck.pop());
       addLog('じゃんけん勝利！あなたが先攻（後攻の相手は手札5枚）。');
     } else {
       state.activeSide = 'cpu';
-      state.player.hand.push(state.player.deck.pop()); // 後攻+1枚
+      state.player.hand.push(state.player.deck.pop());
       addLog('じゃんけん敗北！相手が先攻（後攻のあなたは手札5枚）。');
     }
 
-    // 1ターン目はピックをスキップし②コールから開始
-    state.phase = 2;
+    state.phase = 2; // 1ターン目はピックをスキップ
     $('setupModal').classList.add('hidden');
     $('resultModal').classList.add('hidden');
     $('cpuLastWord').textContent = '';
@@ -899,7 +1045,7 @@
     }
   }
 
-  // ===== ことば文字列生成（伸ばし棒判定含む） =====
+  // ===== ことば文字列生成 =====
   function getSlotDisplayChar(slot, idx, allSlots) {
     const card = state.player.hand.find(c => c.uid === slot.uid);
     if (!card) return '';
@@ -928,6 +1074,44 @@
     return ['あ','い','う','え','お'].includes(ch) && card.vowel === prevCard.vowel;
   }
 
+  // ===== スロット操作ヘルパー =====
+  function addHandCardToWord(uid, insertIndex = null) {
+    if (state.phase !== 2 || state.activeSide !== 'player' || state.over) return;
+    if (state.wordSlots.some(s => s.uid === uid)) return;
+    const newSlot = { uid, charIdx: 0, useLong: false };
+    if (insertIndex !== null && insertIndex >= 0 && insertIndex <= state.wordSlots.length) {
+      state.wordSlots.splice(insertIndex, 0, newSlot);
+    } else {
+      state.wordSlots.push(newSlot);
+    }
+    render();
+  }
+
+  function removeHandCardFromWord(uid) {
+    const idx = state.wordSlots.findIndex(s => s.uid === uid);
+    if (idx >= 0) {
+      state.wordSlots.splice(idx, 1);
+      render();
+    }
+  }
+
+  function moveWordSlot(fromIdx, toIdx) {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    const [moved] = state.wordSlots.splice(fromIdx, 1);
+    state.wordSlots.splice(toIdx, 0, moved);
+    render();
+  }
+
+  function reorderHand(fromUid, toUid) {
+    if (fromUid === toUid) return;
+    const fromIdx = state.player.hand.findIndex(c => c.uid === fromUid);
+    const toIdx = state.player.hand.findIndex(c => c.uid === toUid);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = state.player.hand.splice(fromIdx, 1);
+    state.player.hand.splice(toIdx, 0, moved);
+    render();
+  }
+
   // ===== プレイヤー操作ハンドラ =====
   function onHandCardClick(card) {
     if (state.over || state.activeSide !== 'player') return;
@@ -945,7 +1129,7 @@
   function onMyFieldCardClick(card) {
     if (state.over || state.activeSide !== 'player') return;
 
-    // ①ピックフェイズ: 手札に戻す対象を選択
+    // ①ピックフェイズ
     if (state.phase === 1) {
       if (state.pickSelected.has(card.uid)) {
         state.pickSelected.delete(card.uid);
@@ -956,20 +1140,20 @@
       return;
     }
 
-    // ③スキルフェイズ: すごわざ発動
+    // ③スキルフェイズ: どのカードですごわざを使うか自分で選択
     if (state.phase === 3) {
       if (!card.canSkill) {
-        flashGuide('このターンに出した「すごわざ」持ちコトダマンのみ使えます');
+        flashGuide('このターンに出した「すごわざ」持ちのカードから1体だけ選べます');
         return;
       }
       activatePlayerSkill(card);
       return;
     }
 
-    // ④アタックフェイズ: 攻撃するコトダマンを選択
+    // ④アタックフェイズ: 攻撃するコトダマンを自分で選択
     if (state.phase === 4) {
       if (!card.canAttack) {
-        flashGuide('そのコトダマンは攻撃できません');
+        flashGuide('そのコトダマンは攻撃できません（緑枠のカードを選択してください）');
         return;
       }
       state.selectedAttackerUid = (state.selectedAttackerUid === card.uid) ? null : card.uid;
@@ -977,11 +1161,9 @@
     }
   }
 
-  function onCpuFieldCardClick(targetCard) {
-    if (state.over || state.activeSide !== 'player') return;
-    if (state.phase !== 4 || !state.selectedAttackerUid) return;
-
-    const attacker = state.player.field.find(c => c.uid === state.selectedAttackerUid);
+  function executeAttack(attackerUid, targetCard) {
+    if (state.over || state.activeSide !== 'player' || state.phase !== 4) return;
+    const attacker = state.player.field.find(c => c.uid === attackerUid);
     if (!attacker || !attacker.canAttack) return;
 
     targetCard.hp -= attacker.atk;
@@ -991,12 +1173,17 @@
 
     if (targetCard.hp <= 0) {
       state.cpu.field = state.cpu.field.filter(c => c.uid !== targetCard.uid);
-      targetCard.hp = targetCard.baseHp;
-      targetCard.atk = targetCard.baseAtk;
+      resetCardStats(targetCard);
       state.cpu.grave.push(targetCard);
       addLog(`相手の「${targetCard.name}」を撃破し捨て札へ送った！`);
     }
     render();
+  }
+
+  function onCpuFieldCardClick(targetCard) {
+    if (state.over || state.activeSide !== 'player') return;
+    if (state.phase !== 4 || !state.selectedAttackerUid) return;
+    executeAttack(state.selectedAttackerUid, targetCard);
   }
 
   function flashGuide(msg) {
@@ -1006,7 +1193,7 @@
     setTimeout(() => {
       el.style.color = '';
       render();
-    }, 1300);
+    }, 1500);
   }
 
   // ===== すごわざ解決（プレイヤー） =====
@@ -1015,7 +1202,7 @@
     if (!def.skillType) return;
 
     const finishSkill = () => {
-      // スキルフェイズは1回のみ
+      // スキルは1ターンに1回のみ使用可能
       state.player.field.forEach(c => c.canSkill = false);
       state.phase = 4;
       render();
@@ -1043,12 +1230,10 @@
     }
 
     if (def.skillType === 'self_revive') {
-      const pool = state.player.grave.filter(c => c.uid !== caster.uid);
       if (state.player.grave.length === 0) {
         flashGuide('自分の捨て札にコトダマンがいません');
         return;
       }
-      // 先に自身を捨て札へ置いてから選ぶことも可能だが、直感的に捨て札から選択させる
       openTargetModal(def.skillName, '捨て札から場に出すコトダマンを選択', state.player.grave, (chosen) => {
         state.player.field = state.player.field.filter(c => c.uid !== caster.uid);
         resetCardStats(caster);
@@ -1129,7 +1314,7 @@
       }
       openTargetModal(def.skillName, '相手の山札の下に置くカードを選択', state.cpu.grave, (target) => {
         state.cpu.grave = state.cpu.grave.filter(c => c.uid !== target.uid);
-        state.cpu.deck.unshift(target); // index 0 を山札の下とする
+        state.cpu.deck.unshift(target);
         addLog(`すごわざ発動！【${def.skillName}】相手の捨て札から「${target.name}」を山札の下に戻した！`);
         finishSkill();
       });
@@ -1181,7 +1366,40 @@
     card.canSkill = false;
   }
 
+  // ===== コール確定実行 =====
+  function commitCallWord(word) {
+    const summoned = [];
+    state.wordSlots.forEach(slot => {
+      const idx = state.player.hand.findIndex(c => c.uid === slot.uid);
+      if (idx >= 0) {
+        const [card] = state.player.hand.splice(idx, 1);
+        card.summonedThisTurn = true;
+        card.canAttack = state.turnCount > 1;
+        card.canSkill = (state.turnCount > 1) && Boolean(CARDS[card.cardId].skillType);
+        state.player.field.push(card);
+        summoned.push(card.name);
+      }
+    });
+    state.wordSlots = [];
+    addLog(`コールフェイズ: ことば「${word}」を作成！（${summoned.join('・')} を場に出した）`);
+
+    if (checkVictory('call')) return;
+
+    // 1ターン目は③スキル・④アタックをスキップして⑤ドローへ
+    if (state.turnCount === 1) {
+      executeDrawAndEndTurn('player');
+      return;
+    }
+
+    // すごわざ使えるカードがあれば③スキルフェイズへ（自分でどのカードを使うか選べる）
+    const hasSkill = state.player.field.some(c => c.canSkill);
+    state.phase = hasSkill ? 3 : 4;
+    render();
+  }
+
   // ===== メイン進行ボタン処理 =====
+  let pendingUnregisteredWord = '';
+
   function handleMainAction() {
     if (state.over || state.activeSide !== 'player') return;
 
@@ -1211,43 +1429,17 @@
     // ② コールフェイズ確定
     if (state.phase === 2) {
       if (state.wordSlots.length === 0) {
-        flashGuide('手札から1枚以上選んで「ことば」を作ってください');
+        flashGuide('手札を上の枠へドラッグ＆ドロップ（またはクリック）して「ことば」を作ってください');
         return;
       }
       const word = buildWordString(state.wordSlots);
-      if (state.strictDict && !DICT.has(word)) {
-        flashGuide(`「${word}」は内蔵辞書に登録されていません`);
-        return;
+      if (customDict.has(word)) {
+        commitCallWord(word);
+      } else {
+        pendingUnregisteredWord = word;
+        $('confirmWordText').textContent = `作成したことば：「${word}」`;
+        $('confirmWordModal').classList.remove('hidden');
       }
-
-      const summoned = [];
-      state.wordSlots.forEach(slot => {
-        const idx = state.player.hand.findIndex(c => c.uid === slot.uid);
-        if (idx >= 0) {
-          const [card] = state.player.hand.splice(idx, 1);
-          card.summonedThisTurn = true;
-          card.canAttack = state.turnCount > 1;
-          card.canSkill = (state.turnCount > 1) && Boolean(CARDS[card.cardId].skillType);
-          state.player.field.push(card);
-          summoned.push(card.name);
-        }
-      });
-      state.wordSlots = [];
-      addLog(`コールフェイズ: ことば「${word}」を作成！（${summoned.join('・')} を場に出した）`);
-
-      // コールフェイズ中の勝利判定（7体以上）
-      if (checkVictory('call')) return;
-
-      // 1ターン目は③スキル・④アタックをスキップして⑤ドローへ
-      if (state.turnCount === 1) {
-        executeDrawAndEndTurn('player');
-        return;
-      }
-
-      // すごわざ使えるカードがあれば③へ、なければ④へ
-      const hasSkill = state.player.field.some(c => c.canSkill);
-      state.phase = hasSkill ? 3 : 4;
-      render();
       return;
     }
 
@@ -1285,7 +1477,6 @@
     const actor = state[side];
     const opp = state[side === 'player' ? 'cpu' : 'player'];
 
-    // 場に残ったコトダマンのHPを元の数値に戻し、一時バフ・行動権をリセット
     actor.field.forEach(c => {
       c.hp = c.baseHp;
       c.atk = c.baseAtk;
@@ -1297,7 +1488,6 @@
       c.hp = c.baseHp;
     });
 
-    // 手札が4枚になるまでドロー
     let drawn = 0;
     while (actor.hand.length < 4 && actor.deck.length > 0) {
       actor.hand.push(actor.deck.pop());
@@ -1305,10 +1495,8 @@
     }
     addLog(`${side === 'player' ? 'あなた' : '相手'}のドローフェイズ: ${drawn}枚ドロー（残り山札${actor.deck.length}枚）。`);
 
-    // ドローフェイズ中の山札0枚勝利判定
     if (checkVictory('draw')) return;
 
-    // ターン交代
     state.turnCount++;
     state.activeSide = (side === 'player') ? 'cpu' : 'player';
     state.phase = (state.turnCount === 1) ? 2 : 1;
@@ -1322,13 +1510,12 @@
     }
   }
 
-  // ===== CPU思考AI =====
+  // ===== CPU思考AI（カスタム辞書を参照） =====
   function runCpuTurn() {
     if (state.over || state.activeSide !== 'cpu') return;
     const cpu = state.cpu;
     const player = state.player;
 
-    // ① ピックフェイズ（2ターン目以降：場が5体以上なら低ATKを1体戻す）
     if (state.turnCount > 1) {
       state.phase = 1;
       if (cpu.field.length >= 5) {
@@ -1340,7 +1527,6 @@
       }
     }
 
-    // ② コールフェイズ：手札から最長の辞書登録単語を探索（なければ最大枚数組み合わせ）
     state.phase = 2;
     const bestCombo = findBestCpuWord(cpu.hand);
     const summonedCards = [];
@@ -1359,13 +1545,11 @@
 
     if (checkVictory('call')) return;
 
-    // 1ターン目はスキル・アタックをスキップ
     if (state.turnCount === 1) {
       setTimeout(() => executeDrawAndEndTurn('cpu'), 650);
       return;
     }
 
-    // ③ スキルフェイズ（発動可能なものを1体使用）
     setTimeout(() => {
       if (state.over) return;
       state.phase = 3;
@@ -1376,14 +1560,12 @@
       cpu.field.forEach(c => c.canSkill = false);
       render();
 
-      // ④ アタックフェイズ
       setTimeout(() => {
         if (state.over) return;
         state.phase = 4;
         const attackers = cpu.field.filter(c => c.canAttack);
         attackers.forEach(atkCard => {
           if (player.field.length === 0) return;
-          // 倒せる相手がいれば優先、いなければHPが低い相手を攻撃
           let target = player.field.find(t => t.hp <= atkCard.atk);
           if (!target) {
             target = [...player.field].sort((a, b) => a.hp - b.hp)[0];
@@ -1400,7 +1582,6 @@
         });
         render();
 
-        // ⑤ ドロー＆ターン終了
         setTimeout(() => {
           if (!state.over) executeDrawAndEndTurn('cpu');
         }, 550);
@@ -1409,12 +1590,11 @@
   }
 
   function findBestCpuWord(hand) {
-    // 2〜4枚の順列から辞書に一致する最長単語を探す
     let best = null;
     const n = hand.length;
 
     function dfs(usedMask, indices, str) {
-      if (indices.length > 0 && DICT.has(str)) {
+      if (indices.length > 0 && customDict.has(str)) {
         if (!best || indices.length > best.indices.length) {
           best = { indices: [...indices], word: str };
         }
@@ -1431,8 +1611,7 @@
     dfs(0, [], '');
 
     if (best) return best;
-    // 辞書ヒットなしなら手札から最大3枚を並べてコール
-    const fallbackIndices = hand.slice(0, Math.min(3, n)).map((_, i) => i);
+    const fallbackIndices = hand.slice(0, Math.min(2, n)).map((_, i) => i);
     const fallbackWord = fallbackIndices.map(i => hand[i].chars[0]).join('');
     return { indices: fallbackIndices, word: fallbackWord };
   }
@@ -1471,19 +1650,18 @@
     }
   }
 
-  // ===== UI描画 =====
+  // ===== カードDOM生成（D&D対応） =====
   function createCardElement(card, isHand = false, owner = 'player') {
     const def = CARDS[card.cardId];
     const el = document.createElement('div');
     el.className = 'card';
 
-    // 状態ハイライト
     if (isHand && state.wordSlots.some(s => s.uid === card.uid)) {
       el.classList.add('in-word');
     }
     if (!isHand && owner === 'player') {
       if (state.phase === 1 && state.pickSelected.has(card.uid)) el.classList.add('selected');
-      if (state.phase === 3 && card.canSkill) el.classList.add('actionable');
+      if (state.phase === 3 && card.canSkill) el.classList.add('skill-ready');
       if (state.phase === 4 && card.canAttack) el.classList.add('actionable');
       if (state.phase === 4 && state.selectedAttackerUid === card.uid) el.classList.add('selected');
     }
@@ -1492,12 +1670,14 @@
     }
 
     const subChars = def.chars.length > 1 ? def.chars.join('/') : '';
-    const badgeText = (!isHand && owner === 'player')
-      ? (state.phase === 3 && card.canSkill ? '技可' : (state.phase === 4 && card.canAttack ? '攻可' : ''))
-      : '';
+    let badgeHtml = '';
+    if (!isHand && owner === 'player') {
+      if (state.phase === 3 && card.canSkill) badgeHtml = `<span class="state-dot purple">技可</span>`;
+      else if (state.phase === 4 && card.canAttack) badgeHtml = `<span class="state-dot">攻可</span>`;
+    }
 
     el.innerHTML = `
-      ${badgeText ? `<span class="state-dot">${badgeText}</span>` : ''}
+      ${badgeHtml}
       <div class="card-top">
         <span class="card-char">${def.chars[0]}</span>
         <span class="card-subchars">${subChars}</span>
@@ -1514,11 +1694,116 @@
       $('inspectorBox').innerHTML = `<b>【${def.name}】</b>(${def.chars.join('/')}) ATK:${card.atk} HP:${card.hp} ／ ${def.skillName ? `<b>[${def.skillName}]</b> ` : ''}${def.skillDesc}`;
     });
 
+    // 手札のドラッグ＆ドロップ（ことばバー投入 ＆ 手札内並び替え）
+    if (isHand && owner === 'player') {
+      el.draggable = true;
+      el.addEventListener('dragstart', (e) => {
+        dragState.type = 'hand';
+        dragState.uid = card.uid;
+        dragState.slotIndex = null;
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(card.uid));
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('dragging');
+        dragState.type = null;
+        dragState.uid = null;
+      });
+      el.addEventListener('dragover', (e) => {
+        if (dragState.type === 'hand' && dragState.uid !== card.uid) {
+          e.preventDefault();
+        }
+      });
+      el.addEventListener('drop', (e) => {
+        if (dragState.type === 'hand' && dragState.uid !== card.uid) {
+          e.preventDefault();
+          e.stopPropagation();
+          reorderHand(dragState.uid, card.uid);
+        }
+      });
+    }
+
+    // 自分の場：④アタック時にドラッグ開始も可能にする
+    if (!isHand && owner === 'player' && state.phase === 4 && card.canAttack) {
+      el.draggable = true;
+      el.addEventListener('dragstart', (e) => {
+        dragState.type = 'attacker';
+        dragState.uid = card.uid;
+        state.selectedAttackerUid = card.uid;
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('dragging');
+        dragState.type = null;
+      });
+    }
+
+    // 相手の場：④アタック時にドロップで攻撃実行
+    if (!isHand && owner === 'cpu' && state.phase === 4) {
+      el.addEventListener('dragover', (e) => {
+        if (dragState.type === 'attacker' || state.selectedAttackerUid) {
+          e.preventDefault();
+        }
+      });
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const atkUid = dragState.type === 'attacker' ? dragState.uid : state.selectedAttackerUid;
+        if (atkUid) executeAttack(atkUid, card);
+      });
+    }
+
     return el;
   }
 
+  // ===== 全体のドロップゾーン設定 =====
+  function setupDropZones() {
+    const builderBar = $('wordBuilderBar');
+    builderBar.addEventListener('dragover', (e) => {
+      if (state.phase !== 2 || state.activeSide !== 'player') return;
+      if (dragState.type === 'hand' || dragState.type === 'slot') {
+        e.preventDefault();
+        builderBar.classList.add('drag-over');
+      }
+    });
+    builderBar.addEventListener('dragleave', () => {
+      builderBar.classList.remove('drag-over');
+    });
+    builderBar.addEventListener('drop', (e) => {
+      builderBar.classList.remove('drag-over');
+      if (state.phase !== 2 || state.activeSide !== 'player') return;
+      e.preventDefault();
+      if (dragState.type === 'hand' && dragState.uid !== null) {
+        addHandCardToWord(dragState.uid);
+      } else if (dragState.type === 'slot' && dragState.slotIndex !== null) {
+        // 末尾へ移動
+        moveWordSlot(dragState.slotIndex, state.wordSlots.length - 1);
+      }
+    });
+
+    // 手札エリアへスロットをドラッグドロップするとことば枠から外す
+    const handRow = $('myHandRow');
+    handRow.addEventListener('dragover', (e) => {
+      if (dragState.type === 'slot') {
+        e.preventDefault();
+        handRow.classList.add('drag-over');
+      }
+    });
+    handRow.addEventListener('dragleave', () => {
+      handRow.classList.remove('drag-over');
+    });
+    handRow.addEventListener('drop', (e) => {
+      handRow.classList.remove('drag-over');
+      if (dragState.type === 'slot' && dragState.uid !== null) {
+        e.preventDefault();
+        removeHandCardFromWord(dragState.uid);
+      }
+    });
+  }
+
+  // ===== UI描画 =====
   function render() {
-    // 1. トップバー更新
     document.querySelectorAll('.step-pill').forEach(pill => {
       pill.classList.toggle('active', Number(pill.dataset.p) === state.phase);
     });
@@ -1529,7 +1814,7 @@
     $('myDeckCnt').textContent = state.player.deck.length;
     $('myGraveCnt').textContent = state.player.grave.length;
 
-    // 2. 相手の場
+    // 相手の場
     $('cpuFieldCnt').textContent = state.cpu.field.length;
     const cpuRow = $('cpuFieldRow');
     cpuRow.innerHTML = '';
@@ -1539,7 +1824,7 @@
       cpuRow.appendChild(el);
     });
 
-    // 4. 自分の場
+    // 自分の場
     $('myFieldCnt').textContent = state.player.field.length;
     const myRow = $('myFieldRow');
     myRow.innerHTML = '';
@@ -1549,7 +1834,7 @@
       myRow.appendChild(el);
     });
 
-    // 5. 自分の手札
+    // 自分の手札
     $('myHandCnt').textContent = state.player.hand.length;
     const handRow = $('myHandRow');
     handRow.innerHTML = '';
@@ -1559,7 +1844,7 @@
       handRow.appendChild(el);
     });
 
-    // 3. 中央操作ドック更新
+    // 中央操作ドック
     const isMyTurn = state.activeSide === 'player' && !state.over;
     const turnTag = $('turnOwnerTag');
     turnTag.textContent = isMyTurn ? 'あなたのターン' : '相手のターン';
@@ -1581,35 +1866,76 @@
     $('btnSubAction').disabled = false;
 
     if (state.phase === 1) {
+      $('myFieldHint').textContent = '手札に戻したい自分の場のカードをクリック';
       $('guideText').textContent = '①ピック: 手札に戻す場のコトダマンを選択（戻さなくてもOK）';
       $('btnMainAction').textContent = state.pickSelected.size > 0 ? `${state.pickSelected.size}体戻して次へ` : '戻さずコールへ';
       $('btnSubAction').textContent = '選択解除';
       builderBar.innerHTML = `<span style="font-size:12px;color:#cbd5e1;">選択中: <b>${state.pickSelected.size}</b> 体（自分の場のカードをクリック）</span>`;
     } else if (state.phase === 2) {
-      $('guideText').textContent = '②コール: 手札をタップして「ことば」を作成（場が7体以上で勝利！）';
+      $('myFieldHint').textContent = 'このターン場に出したカードは③スキル・④アタック可能';
+      $('guideText').textContent = '②コール: 手札をここへドラッグ＆ドロップ（またはクリック）して順番に並べる';
       $('btnMainAction').textContent = 'ことばをコール';
       $('btnSubAction').textContent = 'リセット';
 
       if (state.wordSlots.length === 0) {
-        builderBar.innerHTML = `<span style="font-size:11px;color:#64748b;">下の「自分の手札」をクリックして文字を並べてください</span>`;
+        builderBar.innerHTML = `<span style="font-size:11px;color:#94a3b8;">下の「自分の手札」をドラッグ＆ドロップ（またはクリック）してことばを作成</span>`;
       } else {
         state.wordSlots.forEach((slot, idx) => {
           const card = state.player.hand.find(c => c.uid === slot.uid);
           if (!card) return;
           const slotEl = document.createElement('div');
           slotEl.className = 'word-slot';
+          slotEl.draggable = true;
 
           const dispChar = getSlotDisplayChar(slot, idx, state.wordSlots);
           const canLong = canUseAsLongVowel(idx);
 
           slotEl.innerHTML = `
-            <div class="word-slot-char">${dispChar}</div>
+            <div class="word-slot-top">
+              <span class="word-slot-char">${dispChar}</span>
+              <span class="word-slot-name">${card.name}</span>
+            </div>
             <div class="word-slot-controls">
               ${card.chars.length > 1 ? `<button class="char-toggle" data-act="cycle">濁/半</button>` : ''}
               ${canLong ? `<button class="char-toggle ${slot.useLong ? 'on' : ''}" data-act="long">ー</button>` : ''}
               <button class="char-toggle" data-act="del">×</button>
             </div>
           `;
+
+          // スロットのドラッグ並び替え＆手札からの挿入ドロップ
+          slotEl.addEventListener('dragstart', (e) => {
+            dragState.type = 'slot';
+            dragState.uid = slot.uid;
+            dragState.slotIndex = idx;
+            slotEl.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.stopPropagation();
+          });
+          slotEl.addEventListener('dragend', () => {
+            slotEl.classList.remove('dragging');
+            dragState.type = null;
+            dragState.uid = null;
+            dragState.slotIndex = null;
+          });
+          slotEl.addEventListener('dragover', (e) => {
+            if (dragState.type === 'slot' || dragState.type === 'hand') {
+              e.preventDefault();
+              slotEl.classList.add('drop-target');
+            }
+          });
+          slotEl.addEventListener('dragleave', () => {
+            slotEl.classList.remove('drop-target');
+          });
+          slotEl.addEventListener('drop', (e) => {
+            slotEl.classList.remove('drop-target');
+            e.preventDefault();
+            e.stopPropagation();
+            if (dragState.type === 'slot' && dragState.slotIndex !== null) {
+              moveWordSlot(dragState.slotIndex, idx);
+            } else if (dragState.type === 'hand' && dragState.uid !== null) {
+              addHandCardToWord(dragState.uid, idx);
+            }
+          });
 
           slotEl.querySelectorAll('.char-toggle').forEach(btn => {
             btn.onclick = (e) => {
@@ -1631,29 +1957,135 @@
         });
 
         const wordStr = buildWordString(state.wordSlots);
-        const inDict = DICT.has(wordStr);
+        const inDict = customDict.has(wordStr);
         const preview = document.createElement('div');
         preview.className = 'word-preview-label';
-        preview.innerHTML = `「${wordStr}」 <span style="font-size:11px;color:${inDict ? '#4ade80' : '#94a3b8'};">(${inDict ? '辞書OK' : '自由語'})</span>`;
+        preview.innerHTML = `「${wordStr}」 <span style="font-size:11px;color:${inDict ? '#4ade80' : '#fbbf24'};">(${inDict ? '辞書登録済' : '未登録'})</span>`;
         builderBar.appendChild(preview);
       }
     } else if (state.phase === 3) {
-      $('guideText').textContent = '③スキル: 緑枠のコトダマンをクリックして「すごわざ」発動（1回のみ）';
+      $('myFieldHint').textContent = '紫枠のコトダマンを1体だけ選んで「すごわざ」を発動できます';
+      $('guideText').textContent = '③スキル（1ターン1回）: どのカードの「すごわざ」を使うか選択してください';
       $('btnMainAction').textContent = '使わずアタックへ';
       $('btnSubAction').textContent = '—';
       $('btnSubAction').disabled = true;
-      builderBar.innerHTML = `<span style="font-size:12px;color:#d8b4fe;">このターン場に出した「すごわざ」持ちをタップして発動できます</span>`;
+
+      const skillCards = state.player.field.filter(c => c.canSkill);
+      if (skillCards.length === 0) {
+        builderBar.innerHTML = `<span style="font-size:12px;color:#94a3b8;">発動できる「すごわざ」がありません</span>`;
+      } else {
+        skillCards.forEach(sc => {
+          const def = CARDS[sc.cardId];
+          const btn = document.createElement('button');
+          btn.className = 'skill-choice-btn';
+          btn.innerHTML = `
+            <span class="skill-choice-title">⚡ ${sc.name}：【${def.skillName}】を使う</span>
+            <span class="skill-choice-sub">${def.skillDesc}</span>
+          `;
+          btn.onclick = () => activatePlayerSkill(sc);
+          builderBar.appendChild(btn);
+        });
+      }
     } else if (state.phase === 4) {
+      $('myFieldHint').textContent = '緑枠の自分のカードを選び、相手のカードをクリック（またはドラッグ）で攻撃！';
       $('guideText').textContent = state.selectedAttackerUid
-        ? '④アタック: 攻撃対象となる「相手の場の赤枠カード」をクリック！'
-        : '④アタック: 緑枠の自分のコトダマンを選び、相手のコトダマンを攻撃';
+        ? '④アタック: 攻撃対象の「相手の場の赤枠カード」をクリック！'
+        : '④アタック: 攻撃する自分のコトダマン（緑枠）を好きな順番で選択';
       $('btnMainAction').textContent = 'アタック終了・ターン終了';
       $('btnSubAction').textContent = '選択解除';
-      builderBar.innerHTML = `<span style="font-size:12px;color:#86efac;">攻撃可能: <b>${state.player.field.filter(c => c.canAttack).length}</b> 体 ／ 相手の場: <b>${state.cpu.field.length}</b> 体</span>`;
+
+      const attackers = state.player.field.filter(c => c.canAttack);
+      if (attackers.length === 0 || state.cpu.field.length === 0) {
+        builderBar.innerHTML = `<span style="font-size:12px;color:#94a3b8;">攻撃できるコトダマン、または相手の場の対象がいません。「アタック終了・ターン終了」を押してください。</span>`;
+      } else {
+        builderBar.innerHTML = `<span style="font-size:12px;color:#86efac;">残り攻撃可能: <b>${attackers.length}</b> 体（順番は自由に選択可能） ／ 相手の場: <b>${state.cpu.field.length}</b> 体</span>`;
+      }
     }
   }
 
-  // ===== イベントリスナー設定 =====
+  // ===== カスタム辞書モーダル描画・操作 =====
+  function renderDictModal() {
+    const container = $('dictTagsContainer');
+    container.innerHTML = '';
+    const sorted = [...customDict].sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
+    if (sorted.length === 0) {
+      container.innerHTML = '<span style="font-size:12px;color:#64748b;">単語が登録されていません</span>';
+      return;
+    }
+    sorted.forEach(w => {
+      const tag = document.createElement('span');
+      tag.className = 'dict-tag';
+      tag.innerHTML = `<span>${w}</span><button title="削除">×</button>`;
+      tag.querySelector('button').onclick = () => {
+        customDict.delete(w);
+        saveCustomDict();
+        renderDictModal();
+        render();
+      };
+      container.appendChild(tag);
+    });
+  }
+
+  function normalizeWordInput(raw) {
+    return raw.trim().replace(/\s+/g, '');
+  }
+
+  $('btnDict').onclick = () => {
+    renderDictModal();
+    $('dictModal').classList.remove('hidden');
+  };
+  $('btnCloseDict').onclick = () => $('dictModal').classList.add('hidden');
+
+  $('btnAddDictWord').onclick = () => {
+    const w = normalizeWordInput($('dictNewWordInput').value);
+    if (!w) return;
+    customDict.add(w);
+    $('dictNewWordInput').value = '';
+    saveCustomDict();
+    renderDictModal();
+    render();
+  };
+  $('dictNewWordInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btnAddDictWord').click();
+  });
+
+  $('btnBulkAddDict').onclick = () => {
+    const raw = $('dictBulkInput').value;
+    const words = raw.split(/[\s,、。・\n]+/).map(w => w.trim()).filter(Boolean);
+    words.forEach(w => customDict.add(w));
+    $('dictBulkInput').value = '';
+    saveCustomDict();
+    renderDictModal();
+    render();
+  };
+
+  $('btnResetDefaultDict').onclick = () => {
+    customDict = new Set(DEFAULT_MINI_DICT);
+    saveCustomDict();
+    renderDictModal();
+    render();
+  };
+
+  // 未登録語確認モーダルボタン
+  $('btnConfirmAndSaveWord').onclick = () => {
+    $('confirmWordModal').classList.add('hidden');
+    if (pendingUnregisteredWord) {
+      customDict.add(pendingUnregisteredWord);
+      saveCustomDict();
+      commitCallWord(pendingUnregisteredWord);
+    }
+  };
+  $('btnConfirmOnlyWord').onclick = () => {
+    $('confirmWordModal').classList.add('hidden');
+    if (pendingUnregisteredWord) {
+      commitCallWord(pendingUnregisteredWord);
+    }
+  };
+  $('btnCancelWord').onclick = () => {
+    $('confirmWordModal').classList.add('hidden');
+  };
+
+  // ===== その他イベントリスナー設定 =====
   let chosenDeck = 'mashiro';
   document.querySelectorAll('.deck-option').forEach(btn => {
     btn.onclick = () => {
@@ -1667,7 +2099,6 @@
     btn.onclick = () => {
       const hands = ['rock', 'scissors', 'paper'];
       const pHand = btn.dataset.hand;
-      // あいこを避けて即決着させる
       const otherHands = hands.filter(h => h !== pHand);
       const cHand = otherHands[Math.floor(Math.random() * 2)];
       const playerWins =
@@ -1675,7 +2106,6 @@
         (pHand === 'scissors' && cHand === 'paper') ||
         (pHand === 'paper' && cHand === 'rock');
 
-      state.strictDict = $('strictDictCheck').checked;
       startGame(chosenDeck, playerWins);
     };
   });
@@ -1696,6 +2126,9 @@
     $('resultModal').classList.add('hidden');
     $('setupModal').classList.remove('hidden');
   };
+
+  setupDropZones();
+  updateDictBadge();
 })();
 </script>
 </body>
