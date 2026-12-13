@@ -808,6 +808,49 @@
       z-index: 5;
     }
 
+    .battle-card.fx-defeated::after {
+      content: "撃破 / 破壊！";
+      position: absolute;
+      inset: 0;
+      background: rgba(225, 29, 72, 0.85);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    /* カード拡大詳細モーダル */
+    .card-zoom-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .card-zoom-overlay.open {
+      display: flex;
+    }
+
+    .card-zoom-modal {
+      background: #ffffff;
+      color: #0f172a;
+      border: 4px solid #1e1b4b;
+      border-radius: 20px;
+      max-width: 380px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      animation: fadeIn 0.14s ease;
+    }
+
     @keyframes shakeTarget {
       0%, 100% { transform: translateX(0); }
       25% { transform: translateX(-5px); }
@@ -1120,11 +1163,17 @@
       <!-- 出題＆二択判定ステージ -->
       <div class="judge-stage">
         <div class="judge-meta">
-          <span>出題元: <strong id="current-source-label">現在の手札 (4枚)</strong></span>
+          <span>出題元: <strong id="current-source-label">デッキ全体 (25枚)</strong></span>
           <span>｜</span>
           <span>出題順: <strong id="current-range-label">2→3→4…10文字順</strong></span>
           <span>｜</span>
           <span>キー操作: [←] ない / [→] ある</span>
+        </div>
+
+        <!-- 出題元クイック切替バー -->
+        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn-sm btn-purple" id="btn-quick-source-deck">📚 デッキ全体（25枚）から登録</button>
+          <button type="button" class="btn-sm btn-neutral" id="btn-quick-source-hand">🃏 現在の手札のみから練習</button>
         </div>
 
         <!-- 2〜10ステップ進捗バッジ -->
@@ -1173,8 +1222,8 @@
           <div class="control-group">
             <label for="source-mode-select">出題元:</label>
             <select id="source-mode-select">
-              <option value="hand" selected>現在の手札</option>
-              <option value="deck">デッキ全体（25枚）</option>
+              <option value="deck" selected>デッキ全体（25枚）</option>
+              <option value="hand">現在の手札</option>
             </select>
           </div>
 
@@ -1387,6 +1436,11 @@
       </div>
     </section>
 
+    <!-- カード拡大確認モーダル -->
+    <div class="card-zoom-overlay" id="card-zoom-overlay">
+      <div class="card-zoom-modal" id="card-zoom-modal"></div>
+    </div>
+
     <!-- ==========================================
          2. デッキ構築＆ルール検証画面
          ========================================== -->
@@ -1504,42 +1558,25 @@
         "あい", "あう", "あお", "あか", "あき", "あさ", "あし", "あせ", "あたい", "あたま", "あつい", "あま", "あまい", "あめ",
         "いか", "いき", "いく", "いけ", "いし", "いす", "いた", "いたい", "いち", "いと", "いぬ", "いま", "いみ", "いも", "いる", "いろ",
         "うお", "うく", "うし", "うそ", "うた", "うち", "うつ", "うで", "うみ", "うめ", "うゆ", "うら", "うり", "うる",
-        "おい", "おう", "おか", "おき", "おく", "おこ", "おし", "おす", "おそ", "おそい", "おと", "おとこ", "おとな", "おに", "おや",
-        "かい", "かう", "かお", "かか", "かき", "かく", "かけ", "かさ", "かし", "かす", "かぜ", "かた", "かたい", "かつ", "かど", "かな", "かに", "かね", "かば", "かび", "かぶ", "かべ", "かま", "かみ", "かめ", "かも", "かゆ", "から", "かり", "かる", "かれ", "かわ", "かん",
-        "きい", "きく", "きし", "きた", "きつい", "きぬ", "きのう", "きば", "きみ", "きも", "きる", "きん",
-        "くい", "くう", "くき", "くさ", "くし", "くす", "くそ", "くだ", "くち", "くつ", "くに", "くび", "くま", "くみ", "くも", "くら", "くり", "くる", "くれ", "くろ", "くん",
-        "けい", "けが", "けさ", "けし", "けす", "けた", "けん",
-        "こい", "こう", "こえ", "ここ", "こころ", "こし", "こす", "こそ", "こたえ", "こと", "ことだま", "ことだまん", "こな", "この", "こま", "こめ", "ころ", "こわい", "こん",
-        "さい", "さか", "さかな", "さき", "さく", "さけ", "ささ", "さし", "さす", "さた", "さと", "さば", "さび", "さめ", "さや", "さら", "さる", "さわ", "さん",
-        "しか", "しき", "しごと", "した", "しち", "しな", "しぬ", "しま", "しみ", "しも", "しろ", "しん",
-        "すい", "すう", "すき", "すぐ", "すこし", "すし", "すず", "すな", "すね", "すみ", "する",
-        "せいかい", "せかい", "せき", "せと", "せなか", "せまい", "せみ", "せん",
-        "そう", "そく", "そこ", "そそ", "そだつ", "そと", "そば", "そら", "それ", "そん",
-        "たい", "たかい", "たき", "たく", "たけ", "たこ", "たし", "たす", "ただ", "たつ", "たて", "たな", "たに", "たね", "たび", "たべる", "たま", "たまご", "ため", "たら", "たる", "たん",
-        "ちいさい", "ちか", "ちから", "ちち", "ちゃ", "ちゅう",
-        "つい", "つう", "つかい", "つかう", "つき", "つく", "つくえ", "つくる", "つけ", "つた", "つち", "つつ", "つつみ", "つな", "つの", "つば", "つぶ", "つぼ", "つま", "つみ", "つむ", "つめ", "つゆ", "つよい", "つり", "つる",
-        "てい", "てき", "てつ", "てら", "てん",
-        "とい", "とう", "とおい", "とき", "ときめき", "とく", "とこ", "ところ", "とし", "とそ", "とち", "とつ", "とどく", "となり", "とぶ", "とまる", "とみ", "とも", "とら", "とり", "とる", "とん",
-        "ない", "なか", "ながい", "なく", "なつ", "なべ", "なまえ", "なみ", "なら", "なる", "なん",
-        "はい", "はか", "はき", "はく", "はこ", "はし", "はた", "はち", "はつ", "はな", "はね", "はは", "はま", "はやい", "はら", "はり", "はる", "はれ", "はん", "ぱん", "ばか", "ばしょ",
-        "ひい", "ひく", "ひげ", "ひざ", "ひと", "ひま", "ひる", "ひろい",
-        "ふう", "ふく", "ふね", "ふゆ", "ふる",
-        "へた", "へや", "へん",
-        "ほう", "ほし", "ほそい", "ほね", "ほん",
-        "まい", "まいか", "まえ", "まき", "まく", "まけ", "まご", "まさ", "まし", "ましろ", "ます", "また", "まち", "まつ", "まと", "まなぶ", "まめ", "まもる", "まゆ", "まる", "まん",
-        "みい", "みぎ", "みず", "みせ", "みち", "みつ", "みどり", "みな", "みみ", "みる",
-        "むし", "むね", "むら",
-        "めい", "めし", "めだま",
-        "もう", "もく", "もし", "もち", "もと", "もの", "もり", "もん",
-        "やく", "やすみ", "やま", "やみ",
-        "ゆい", "ゆう", "ゆうき", "ゆか", "ゆき", "ゆめ", "ゆり", "ゆるい",
-        "よい", "よう", "よく", "よこ", "よし", "よそ", "よつ", "よとう", "よぶ", "よむ", "よる", "よわい",
-        "らい", "らく", "らん",
-        "りす", "りゆう",
-        "るす",
-        "れい", "れきし",
-        "ろう", "ろく",
-        "わかい", "わかる", "わく", "わけ", "わし", "わた", "わに", "わら", "わるい"
+        "えき", "えだ", "えび", "えん", "おい", "おう", "おか", "おき", "おく", "おと", "おに", "おや", "おり", "おる",
+        "かい", "かう", "かお", "かき", "かく", "かけ", "かさ", "かし", "かず", "かぜ", "かた", "かな", "かに", "かね", "かば", "かべ", "かみ", "かめ", "から", "かり", "かる", "かわ",
+        "きく", "きし", "きた", "きつね", "きのう", "きみ", "きもち", "きょう", "きり", "きる", "きん",
+        "くい", "くう", "くき", "くさ", "くし", "くす", "くすり", "くつ", "くに", "くび", "くま", "くみ", "くも", "くら", "くり", "くる", "くるま", "くろ",
+        "けさ", "けし", "けむり", "こい", "こう", "こえ", "ここ", "こころ", "こし", "こたえ", "こと", "ことだま", "ことば", "こども", "こな", "この", "こま", "こめ", "ころ", "こわい",
+        "さい", "さか", "さかな", "さき", "さく", "さくら", "さけ", "さし", "さす", "さと", "さめ", "さら", "さる", "さわ", "さん",
+        "しお", "しか", "しき", "しごと", "した", "しち", "しな", "しま", "しみ", "しも", "しゃかい", "しろ", "しん",
+        "すい", "すう", "すき", "すぐ", "すし", "すず", "すな", "すわる", "せかい", "せき", "せなか", "せみ", "せん",
+        "そう", "そこ", "そと", "そば", "そら", "それ", "そん",
+        "たい", "たかい", "たき", "たけ", "たこ", "たす", "ただ", "たち", "たつ", "たて", "たに", "たね", "たび", "たま", "たまご", "ため", "たら", "たる",
+        "ちいさい", "ちから", "ちず", "ちち", "ちゃ", "ちょう", "つえ", "つき", "つく", "つくえ", "つち", "つな", "つの", "つばさ", "つぶ", "つま", "つみ", "つめ", "つゆ", "つよい", "つり", "つる",
+        "てがみ", "てき", "てつ", "てら", "てん", "てんき", "とい", "とう", "とおい", "とき", "とく", "とけい", "どこ", "ところ", "とし", "とち", "とも", "とり", "とる",
+        "ない", "なか", "ながい", "なつ", "なな", "なに", "なべ", "なまえ", "なみ", "なら", "なる", "にし", "にじ", "にく", "にわ", "ぬの", "ねこ", "ねつ", "ねむい", "のど", "のむ", "のり",
+        "はい", "はう", "はか", "はき", "はく", "はこ", "はし", "はた", "はち", "はな", "はね", "はは", "はやい", "はら", "はり", "はる", "はれ", "はん", "ぱん",
+        "ひかり", "ひく", "ひくい", "ひげ", "ひざ", "ひと", "ひま", "ひめ", "ひる", "ひろい", "ふえ", "ふく", "ふじ", "ふた", "ふね", "ふゆ", "ふる", "へた", "へび", "へや", "へん",
+        "ほし", "ほそい", "ほね", "ほん", "まい", "まえ", "まき", "まく", "まけ", "まご", "ましろ", "また", "まち", "まつ", "まと", "まど", "まめ", "まゆ", "まる", "まん",
+        "みぎ", "みず", "みせ", "みち", "みつ", "みどり", "みなみ", "みみ", "みる", "みんな", "むし", "むね", "むら", "めがね", "めし", "めん", "もう", "もり", "もん",
+        "やく", "やま", "やみ", "ゆい", "ゆうき", "ゆき", "ゆび", "ゆめ", "ゆれる", "よい", "よう", "よこ", "よし", "よる", "よわい",
+        "らい", "らく", "りす", "りゆう", "りんご", "れきし", "ろう", "ろく", "わか", "わき", "わけ", "わし", "わた", "わたし", "わに", "わら", "わるい"
       ]);
 
       const PRESET_DECKS = {
@@ -1548,11 +1585,11 @@
           entries: [
             { name: "イイネピカ", chars: ["い"], count: 9, unlimited: true },
             { name: "アジンガーX", chars: ["あ", "ぁ"], count: 2, unlimited: false },
-            { name: "カーン", chars: ["か", "が"], count: 2, unlimited: false },
             { name: "サイボクウォリアー", chars: ["さ", "ざ"], count: 2, unlimited: false },
             { name: "せのびきゃく", chars: ["せ", "ぜ"], count: 2, unlimited: false },
             { name: "タカラブニャン", chars: ["た", "だ"], count: 2, unlimited: false },
             { name: "ンヘループ", chars: ["ん"], count: 2, unlimited: false },
+            { name: "カーン", chars: ["か", "が"], count: 2, unlimited: false },
             { name: "ハガイダカル", chars: ["は", "ば", "ぱ"], count: 2, unlimited: false },
             { name: "ましろ", chars: ["ま"], count: 2, unlimited: false }
           ]
@@ -1563,12 +1600,12 @@
             { name: "ウェイ", chars: ["う", "ぅ"], count: 9, unlimited: true },
             { name: "おしゃーまん", chars: ["お", "ぉ"], count: 2, unlimited: false },
             { name: "クグツミ", chars: ["く", "ぐ"], count: 2, unlimited: false },
-            { name: "コーシュ", chars: ["こ", "ご"], count: 2, unlimited: false },
             { name: "ソシャネデイム", chars: ["そ", "ぞ"], count: 2, unlimited: false },
             { name: "ツロクボンノ", chars: ["つ", "づ", "っ"], count: 2, unlimited: false },
             { name: "トキメキ", chars: ["と", "ど"], count: 2, unlimited: false },
-            { name: "ユーキ", chars: ["ゆ", "ゅ"], count: 2, unlimited: false },
-            { name: "ヨクミルノ", chars: ["よ", "ょ"], count: 2, unlimited: false }
+            { name: "コーシュ", chars: ["こ", "ご"], count: 2, unlimited: false },
+            { name: "ヨクミルノ", chars: ["よ", "ょ"], count: 2, unlimited: false },
+            { name: "ユーキ", chars: ["ゆ", "ゅ"], count: 2, unlimited: false }
           ]
         }
       };
@@ -1577,27 +1614,88 @@
       const STEP_SEQUENCE = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 
       // ==========================================
-      // 2. アプリケーション状態
+      // 2. アプリケーション状態管理
       // ==========================================
       let currentDeckName = "い軸ましろ";
-      // deckEntries: [{ id, name, chars: string[], count: number, unlimited: boolean }]
       let deckEntries = [];
-
-      // プレイ状態
-      let library = []; // 山札 [{ uid, name, chars, unlimited }]
-      let hand = [];    // 手札 [{ uid, name, chars, activeIndex, unlimited }]
-      let currentWord = []; // [{ char, cardName }]
-      let currentActiveLength = 2; // 現在出題中の文字数 (2〜10)
-      // history: [{ id, word, raw, cards, isYes, deckName, mode, timestamp }]
+      let library = [];
+      let hand = [];
+      let currentWord = [];
       let history = [];
-      // スキップ（再生成）した単語も重複出題を防ぐために記録
       let skippedWords = new Set();
+      let currentActiveLength = 2;
 
-      // ==========================================
-      // 3. ユーティリティ関数
-      // ==========================================
       function generateUniqueId() {
         return "rec_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      }
+
+      function showBattleArrowEffect(sourceUid, targetUid, labelText, color, onComplete) {
+        if (!battleState) return;
+        battleState.activeFx = {
+          sourceUid: sourceUid,
+          targetUid: targetUid,
+          label: labelText || "",
+          color: color || "#f43f5e",
+          defeatedUids: new Set()
+        };
+        renderBattleUI();
+        setTimeout(function () {
+          if (battleState) {
+            battleState.activeFx = null;
+          }
+          if (typeof onComplete === "function") {
+            onComplete();
+          } else {
+            renderBattleUI();
+          }
+        }, 1150);
+      }
+
+      function openCardZoomModal(card, ownerLabel, canCastSkill) {
+        const overlay = document.getElementById("card-zoom-overlay");
+        const modal = document.getElementById("card-zoom-modal");
+        if (!overlay || !modal || !card) return;
+
+        const meta = CARD_MASTER[card.name] || {
+          atk: card.baseAtk || 300,
+          hp: card.maxHp || 300,
+          skillCode: card.skillCode || "none",
+          skillText: card.skillText || "このコトダマンは能力を持たない"
+        };
+        const atk = (card.baseAtk || meta.atk) + (card.tempAtkBonus || 0);
+        const curHp = typeof card.currentHp === "number" ? card.currentHp : meta.hp;
+        const maxHp = card.maxHp || meta.hp;
+
+        modal.innerHTML =
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+            '<span style="font-size:0.78rem; font-weight:800; background:#e0e7ff; color:#3730a3; padding:3px 10px; border-radius:999px;">' + escapeHtml(ownerLabel || "カード詳細") + "</span>" +
+            '<button type="button" class="btn-sm btn-neutral" id="btn-close-zoom">✕ 閉じる</button>' +
+          "</div>" +
+          '<div style="text-align:center; background:#f8fafc; border:2px solid #cbd5e1; border-radius:14px; padding:14px; margin-bottom:12px;">' +
+            '<div style="font-size:2.6rem; font-weight:900; color:#1e1b4b; line-height:1.15;">' + escapeHtml(card.chars.join(" / ")) + "</div>" +
+            '<div style="font-size:1.25rem; font-weight:900; margin-top:4px;">' + escapeHtml(card.name) + "</div>" +
+            '<div style="display:flex; justify-content:center; gap:14px; margin-top:10px; font-size:0.95rem; font-weight:900;">' +
+              '<span style="color:#e11d48; background:#ffe4e6; padding:3px 12px; border-radius:8px;">ATK ' + atk + "</span>" +
+              '<span style="color:#0284c7; background:#e0f2fe; padding:3px 12px; border-radius:8px;">HP ' + curHp + " / " + maxHp + "</span>" +
+            "</div>" +
+          "</div>" +
+          '<div style="background:#f5f3ff; border:2px solid #c4b5fd; border-radius:12px; padding:12px; margin-bottom:14px;">' +
+            '<div style="font-size:0.76rem; font-weight:900; color:#6d28d9; margin-bottom:4px;">能力・すごわざテキスト</div>' +
+            '<div style="font-size:0.88rem; font-weight:700; line-height:1.5; color:#1e293b;">' + escapeHtml(meta.skillText) + "</div>" +
+          "</div>" +
+          '<div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">' +
+            (canCastSkill
+              ? '<button type="button" class="btn-md btn-purple" id="btn-zoom-cast-skill" data-uid="' + escapeHtml(card.uid) + '">✨ このすごわざを発動する</button>'
+              : "") +
+            '<button type="button" class="btn-md btn-neutral" id="btn-close-zoom-bottom">閉じる</button>' +
+          "</div>";
+
+        overlay.classList.add("open");
+      }
+
+      function closeCardZoomModal() {
+        const overlay = document.getElementById("card-zoom-overlay");
+        if (overlay) overlay.classList.remove("open");
       }
 
       function showToast(message, type) {
@@ -2249,6 +2347,13 @@
         const badgesEl = document.getElementById("sub-word-badges");
         const exhaustedEl = document.getElementById("exhausted-actions");
 
+        const btnQuickDeck = document.getElementById("btn-quick-source-deck");
+        const btnQuickHand = document.getElementById("btn-quick-source-hand");
+        if (btnQuickDeck && btnQuickHand) {
+          btnQuickDeck.className = sourceMode === "deck" ? "btn-sm btn-purple" : "btn-sm btn-neutral";
+          btnQuickHand.className = sourceMode === "hand" ? "btn-sm btn-primary" : "btn-sm btn-neutral";
+        }
+
         sourceLabel.textContent = sourceMode === "deck"
           ? "デッキ全体 (" + pool.length + "枚)"
           : "現在の手札 (" + pool.length + "枚)";
@@ -2632,23 +2737,6 @@
         } else {
           banner.style.display = "none";
         }
-      }
-
-      function showBattleArrowEffect(sourceUid, targetUid, labelText, color) {
-        if (!battleState) return;
-        battleState.activeFx = {
-          sourceUid: sourceUid,
-          targetUid: targetUid,
-          label: labelText || "",
-          color: color || "#f43f5e"
-        };
-        renderBattleUI();
-        setTimeout(function () {
-          if (battleState && battleState.activeFx && battleState.activeFx.sourceUid === sourceUid) {
-            battleState.activeFx = null;
-            renderBattleUI();
-          }
-        }, 1250);
       }
 
       function drawBattleFxSvg() {
@@ -3169,15 +3257,28 @@
           const oppIdx = cpu.field.findIndex(function (c) { return c.uid === targetUid; });
           if (oppIdx !== -1) {
             const destroyed = cpu.field[oppIdx];
-            showBattleArrowEffect(caster.uid, destroyed.uid, "破壊！ " + destroyed.name, "#c084fc");
             setBattleBanner("✨ すごわざ発動！「" + caster.name + "」の効果で「" + destroyed.name + "」を破壊！");
-            p.field.splice(casterIdx, 1);
-            p.grave.push(caster);
-            cpu.field.splice(oppIdx, 1);
-            cpu.grave.push(destroyed);
             addBattleLog("③ すごわざ：「" + caster.name + "」を捨て札に置き、相手の「" + destroyed.name + "」を破壊した！", "#c084fc");
+            battleState.skillStep = null;
+
+            showBattleArrowEffect(caster.uid, destroyed.uid, "すごわざ破壊！", "#c084fc", function () {
+              const cNowIdx = p.field.findIndex(function (c) { return c.uid === caster.uid; });
+              if (cNowIdx !== -1) {
+                p.field.splice(cNowIdx, 1);
+                p.grave.push(caster);
+              }
+              const oNowIdx = cpu.field.findIndex(function (c) { return c.uid === destroyed.uid; });
+              if (oNowIdx !== -1) {
+                cpu.field.splice(oNowIdx, 1);
+                cpu.grave.push(destroyed);
+              }
+              advancePlayerPhase();
+            });
+            if (battleState.activeFx) {
+              battleState.activeFx.defeatedUids.add(destroyed.uid);
+              renderBattleUI();
+            }
           }
-          advancePlayerPhase();
           return;
         }
 
@@ -3255,20 +3356,30 @@
 
           const target = cpu.field[targetIdx];
           const dmg = attacker.baseAtk + attacker.tempAtkBonus;
-          showBattleArrowEffect(attacker.uid, target.uid, "ATK " + dmg + " ダメージ！", "#f43f5e");
           setBattleBanner("⚔ あなたの攻撃：「" + attacker.name + "」→「" + target.name + "」（" + dmg + "ダメージ）");
           target.currentHp -= dmg;
           attacker.canAttack = false;
           battleState.selectedAttackerUid = null;
 
           if (target.currentHp <= 0) {
-            cpu.field.splice(targetIdx, 1);
-            cpu.grave.push(target);
+            target.currentHp = 0;
             addBattleLog("⚔ アタック：「" + attacker.name + "」(ATK" + dmg + ") が「" + target.name + "」を撃破！捨て札へ送りました。", "#fb7185");
+            showBattleArrowEffect(attacker.uid, target.uid, "ATK " + dmg + " 撃破！", "#f43f5e", function () {
+              const nowIdx = cpu.field.findIndex(function (c) { return c.uid === target.uid; });
+              if (nowIdx !== -1) {
+                cpu.field.splice(nowIdx, 1);
+                cpu.grave.push(target);
+              }
+              renderBattleUI();
+            });
+            if (battleState.activeFx) {
+              battleState.activeFx.defeatedUids.add(target.uid);
+              renderBattleUI();
+            }
           } else {
             addBattleLog("⚔ アタック：「" + attacker.name + "」(ATK" + dmg + ") が「" + target.name + "」にダメージ！（残りHP: " + target.currentHp + "）", "#38bdf8");
+            showBattleArrowEffect(attacker.uid, target.uid, "ATK " + dmg + " ダメージ！", "#f43f5e");
           }
-          renderBattleUI();
         }
       }
 
@@ -3288,85 +3399,71 @@
         if (drawnCount > 0) {
           addBattleLog("⑤ ドロー：" + actorLabel + "は山札から" + drawnCount + "枚引き、手札が" + actor.hand.length + "枚になった（山札残り" + actor.deck.length + "枚）。", "#cbd5e1");
         } else {
-          addBattleLog("⑤ ドロー：" + actorLabel + "の手札は既に4枚以上のため引きませんでした（山札残り" + actor.deck.length + "枚）。", "#94a3b8");
+          addBattleLog("⑤ ドロー：" + actorLabel + "は既に手札が" + actor.hand.length + "枚あるためカードを引きませんでした（山札残り" + actor.deck.length + "枚）。", "#94a3b8");
         }
 
-        // 勝利条件チェック：ドローフェイズ中に自分の山札が0枚になった瞬間
+        // 勝利条件チェック：ドローフェイズ中に自分の山札が0枚になったら即勝利
         if (actor.deck.length === 0) {
           endBattleWithWinner(side, "ドローフェイズ中に" + actorLabel + "の山札が0枚になった！");
           return;
         }
 
-        // ターン終了処理：生き残ったコトダマンのHPを元の最大HPに戻す
+        // ターン終了処理（生き残ったコトダマンのHPを元の値に戻す）
         ["player", "cpu"].forEach(function (s) {
           battleState[s].field.forEach(function (c) {
             c.currentHp = c.maxHp;
             c.tempAtkBonus = 0;
-            c.canAttack = false;
           });
         });
 
-        addBattleLog(actorLabel + "が「ターン終了」を宣言しました。", "#94a3b8");
         battleState.turnNumber += 1;
         const nextSide = side === "player" ? "cpu" : "player";
         beginTurn(nextSide);
       }
 
       // ==========================================
-      // CPU AI 思考ロジック
+      // CPU 思考ルーチン（ステップ進行・全すごわざ・矢印演出付き）
       // ==========================================
-      function findBestCpuWord(handCards, maxAllowedLen) {
+      function findBestCpuWord(cpuHand, maxLenLimit) {
         const dict = getBattleKnownDictionary();
-        const limit = Math.min(handCards.length, maxAllowedLen || handCards.length);
-        let bestCombo = null;
-        let bestScore = -1;
+        const maxLen = Math.min(cpuHand.length, maxLenLimit || cpuHand.length);
+        let bestPlan = null;
 
-        function search(usedMask, currentList) {
-          if (currentList.length >= 2 && currentList.length <= limit) {
-            const rawChars = currentList.map(function (x) { return x.char; });
+        function search(usedMask, acc) {
+          if (acc.length >= 2) {
+            const rawChars = acc.map(function (x) { return x.char; });
             const rawStr = rawChars.join("");
             const choon = buildChoonReading(rawChars);
             const word = choon || rawStr;
-
             if (dict.has(word) || dict.has(rawStr)) {
-              // 場に出す枚数が多いほど勝利（7体）や山札削りに近づくため高評価
-              const score = currentList.length * 10 + Math.random();
-              if (score > bestScore) {
-                bestScore = score;
-                bestCombo = {
-                  word: word,
-                  raw: rawStr,
-                  items: currentList.slice()
-                };
+              if (!bestPlan || acc.length > bestPlan.items.length) {
+                bestPlan = { word: word, items: acc.slice() };
               }
             }
           }
-
-          if (currentList.length >= limit) return;
-
-          for (let i = 0; i < handCards.length; i++) {
+          if (acc.length >= maxLen) return;
+          for (let i = 0; i < cpuHand.length; i++) {
             if ((usedMask & (1 << i)) !== 0) continue;
-            const c = handCards[i];
+            const c = cpuHand[i];
             for (let k = 0; k < c.chars.length; k++) {
-              currentList.push({ uid: c.uid, char: c.chars[k], cardName: c.name });
-              search(usedMask | (1 << i), currentList);
-              currentList.pop();
+              acc.push({ uid: c.uid, char: c.chars[k], cardName: c.name });
+              search(usedMask | (1 << i), acc);
+              acc.pop();
             }
           }
         }
 
         search(0, []);
 
-        // 2文字以上の辞書単語が見つからない場合、ルール通り1文字の「ことば」として1枚出す
-        if (!bestCombo && handCards.length > 0) {
-          const fallback = handCards[0];
-          bestCombo = {
-            word: fallback.chars[0],
-            raw: fallback.chars[0],
-            items: [{ uid: fallback.uid, char: fallback.chars[0], cardName: fallback.name }]
+        if (!bestPlan && cpuHand.length > 0) {
+          // 辞書に2文字以上が見つからない場合は1文字「ことば」として1枚出す
+          const c = cpuHand[0];
+          bestPlan = {
+            word: c.chars[0],
+            items: [{ uid: c.uid, char: c.chars[0], cardName: c.name }]
           };
         }
-        return bestCombo;
+        return bestPlan;
       }
 
       function runCpuTurnStep() {
@@ -3375,17 +3472,17 @@
         const p = battleState.player;
         const isFirstTurn = battleState.turnNumber === 1;
 
-        // ① CPUピックフェイズ（手札が少なく場に余裕があるなら少し戻す判断）
+        // ① CPUピックフェイズ（手札が2枚以下で場に余剰がある場合は戻して手札を補充）
         if (battleState.phase === "pick") {
-          if (cpu.hand.length <= 2 && cpu.field.length >= 2 && cpu.field.length <= 4) {
-            const returned = cpu.field.shift();
+          if (!isFirstTurn && cpu.hand.length <= 2 && cpu.field.length >= 2) {
+            const returned = cpu.field.pop();
             returned.currentHp = returned.maxHp;
             cpu.hand.push(returned);
-            setBattleBanner("🤖 CPU ①ピック：「" + returned.name + "」を手札に戻しました");
-            addBattleLog("① CPUピック：CPUは場の「" + returned.name + "」を手札に戻しました。", "#38bdf8");
+            setBattleBanner("🤖 CPU ①ピック：場の「" + returned.name + "」を手札に戻しました");
+            addBattleLog("① CPUピック：場の「" + returned.name + "」を手札に戻しました。", "#38bdf8");
           } else {
-            setBattleBanner("🤖 CPU ①ピック：場のカードは戻しませんでした");
-            addBattleLog("① CPUピック：CPUは場のカードを戻しませんでした。", "#94a3b8");
+            setBattleBanner("🤖 CPU ①ピック：スキップ → ②コールフェイズへ");
+            addBattleLog("① CPUピック：スキップしました。", "#94a3b8");
           }
           battleState.phase = "call";
           renderBattleUI();
@@ -3397,60 +3494,114 @@
         if (battleState.phase === "call") {
           const plan = findBestCpuWord(cpu.hand, cpu.hand.length);
           battleState.pendingCpuCall = plan;
-          setBattleBanner("🤖 CPU ②コール：ことば「" + plan.word + "」（" + plan.items.length + "枚）を宣言！");
-          addBattleLog("② CPUコール：CPUがことば「" + plan.word + "」（" + plan.items.length + "枚）を宣言しました！", "#fbbf24");
+          setBattleBanner("🤖 CPU ②コール：ことば「" + plan.word + "」を宣言！（下のボタンで承認または異議を選択してください）");
+          addBattleLog("② CPUコール：ことば「" + plan.word + "」を宣言しました！", "#fbbf24");
           renderBattleUI();
-          return; // プレイヤーの「承認 / 異議（作り直し）」入力待ち
+          return;
         }
 
-        // ③ CPUスキルフェイズ
+        // ③ CPUスキルフェイズ（全8種のすごわざを状況に応じて発動）
         if (battleState.phase === "skill") {
           if (isFirstTurn) {
             executeDrawPhase("cpu");
             return;
           }
-          const usable = cpu.field.filter(function (c) { return c.calledThisTurn && c.skillCode !== "none"; });
+          const usable = cpu.field.filter(function (c) {
+            return c.calledThisTurn && c.skillCode !== "none" && getSkillAvailability(c, "cpu").canUse;
+          });
           let usedSkill = false;
+          let waitForFx = false;
 
           for (let i = 0; i < usable.length; i++) {
             const c = usable[i];
             const cIdx = cpu.field.findIndex(function (x) { return x.uid === c.uid; });
+
+            if (c.skillCode === "destroy_opp_field" && p.field.length > 0) {
+              // ハガイダカル：相手の場の最もATKまたはHPが高いカードを破壊
+              let bestTIdx = 0;
+              for (let j = 1; j < p.field.length; j++) {
+                if (p.field[j].baseAtk > p.field[bestTIdx].baseAtk) bestTIdx = j;
+              }
+              const target = p.field[bestTIdx];
+              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」があなたの「" + target.name + "」を破壊！");
+              addBattleLog("③ CPUすごわざ：「" + c.name + "」を捨て札に置き、あなたの「" + target.name + "」を破壊した！", "#c084fc");
+              usedSkill = true;
+              waitForFx = true;
+
+              showBattleArrowEffect(c.uid, target.uid, "すごわざ破壊！", "#c084fc", function () {
+                const ci = cpu.field.findIndex(function (x) { return x.uid === c.uid; });
+                if (ci !== -1) { cpu.field.splice(ci, 1); cpu.grave.push(c); }
+                const ti = p.field.findIndex(function (x) { return x.uid === target.uid; });
+                if (ti !== -1) { p.field.splice(ti, 1); p.grave.push(target); }
+
+                battleState.phase = "attack";
+                battleState.pendingCpuAttackers = cpu.field.filter(function (x) { return x.canAttack; }).map(function (x) { return x.uid; });
+                renderBattleUI();
+                scheduleNextCpuStep(runCpuTurnStep);
+              });
+              if (battleState.activeFx) {
+                battleState.activeFx.defeatedUids.add(target.uid);
+                renderBattleUI();
+              }
+              break;
+            }
+
+            if (c.skillCode === "tutor_deck_field" && cpu.deck.length > 0) {
+              // カーン：このターン出した他の1体を捨て札に置き、山札から高ATKカードを場に出す
+              const otherCalled = cpu.field.filter(function (x) { return x.calledThisTurn && x.uid !== c.uid; });
+              if (otherCalled.length > 0) {
+                otherCalled.sort(function (a, b) { return a.baseAtk - b.baseAtk; });
+                const sac = otherCalled[0];
+                const sacIdx = cpu.field.findIndex(function (x) { return x.uid === sac.uid; });
+                cpu.field.splice(sacIdx, 1);
+                cpu.grave.push(sac);
+
+                cpu.deck.sort(function (a, b) { return b.baseAtk - a.baseAtk; });
+                const summoned = cpu.deck.shift();
+                cpu.deck = shuffle(cpu.deck);
+                summoned.summonedThisTurn = true;
+                summoned.canAttack = true;
+                summoned.currentHp = summoned.maxHp;
+                cpu.field.push(summoned);
+
+                showBattleArrowEffect(c.uid, summoned.uid, "山札から召喚！", "#c084fc");
+                setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」で「" + sac.name + "」を犠牲に山札から「" + summoned.name + "」を召喚！");
+                addBattleLog("③ CPUすごわざ：「" + c.name + "」の効果で「" + sac.name + "」を捨て札に置き、山札から「" + summoned.name + "」を場に出した！", "#c084fc");
+                usedSkill = true;
+                break;
+              }
+            }
+
+            if (c.skillCode === "revive_self_discard" && cpu.grave.length > 0) {
+              // アジンガーX / おしゃーまん：自身を捨て札に置き、捨て札からより強いカードを蘇生
+              const bestGrave = cpu.grave.slice().sort(function (a, b) { return b.baseAtk - a.baseAtk; })[0];
+              if (bestGrave && bestGrave.baseAtk >= c.baseAtk) {
+                cpu.field.splice(cIdx, 1);
+                cpu.grave.push(c);
+                const gIdx = cpu.grave.findIndex(function (x) { return x.uid === bestGrave.uid; });
+                const revived = cpu.grave.splice(gIdx, 1)[0];
+                revived.summonedThisTurn = true;
+                revived.canAttack = true;
+                revived.currentHp = revived.maxHp;
+                cpu.field.push(revived);
+
+                showBattleArrowEffect(revived.uid, revived.uid, "捨て札から蘇生！", "#c084fc");
+                setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」を捨て札に置き「" + revived.name + "」を蘇生！");
+                addBattleLog("③ CPUすごわざ：「" + c.name + "」を捨て札に置き、捨て札から「" + revived.name + "」を場に出した！", "#c084fc");
+                usedSkill = true;
+                break;
+              }
+            }
+
             if (c.skillCode === "buff_self_200") {
               c.tempAtkBonus += 200;
               showBattleArrowEffect(c.uid, c.uid, "ATK +200！", "#c084fc");
-              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」のATKが+200！");
+              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」のATKが+200（計" + (c.baseAtk + c.tempAtkBonus) + "）！");
               addBattleLog("③ CPUすごわざ：「" + c.name + "」のATKが+200された！", "#c084fc");
               usedSkill = true;
               break;
             }
-            if (c.skillCode === "destroy_opp_field" && p.field.length > 0) {
-              const target = p.field[0];
-              showBattleArrowEffect(c.uid, target.uid, "すごわざ破壊！", "#c084fc");
-              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」があなたの「" + target.name + "」を破壊！");
-              cpu.field.splice(cIdx, 1);
-              cpu.grave.push(c);
-              p.field.splice(0, 1);
-              p.grave.push(target);
-              addBattleLog("③ CPUすごわざ：「" + c.name + "」を捨て札に置き、あなたの「" + target.name + "」を破壊した！", "#c084fc");
-              usedSkill = true;
-              break;
-            }
-            if (c.skillCode === "salvage_hand" && cpu.grave.length > 0) {
-              const g = cpu.grave.pop();
-              cpu.hand.push(g);
-              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」が捨て札から「" + g.name + "」を回収！");
-              addBattleLog("③ CPUすごわざ：「" + c.name + "」の効果で捨て札から「" + g.name + "」を手札に加えた！", "#c084fc");
-              usedSkill = true;
-              break;
-            }
-            if (c.skillCode === "opp_grave_bottom" && p.grave.length > 0) {
-              const pg = p.grave.pop();
-              p.deck.push(pg);
-              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」があなたの捨て札「" + pg.name + "」を山札の下へ！");
-              addBattleLog("③ CPUすごわざ：「" + c.name + "」の効果であなたの捨て札「" + pg.name + "」を山札の下に置いた！", "#c084fc");
-              usedSkill = true;
-              break;
-            }
+
             if (c.skillCode === "buff_other_100") {
               const ally = cpu.field.find(function (x) { return x.calledThisTurn && x.uid !== c.uid; });
               if (ally) {
@@ -3462,7 +3613,50 @@
                 break;
               }
             }
+
+            if (c.skillCode === "salvage_hand" && cpu.grave.length > 0) {
+              const g = cpu.grave.pop();
+              cpu.hand.push(g);
+              showBattleArrowEffect(c.uid, c.uid, "手札に回収！", "#c084fc");
+              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」が捨て札から「" + g.name + "」を回収！");
+              addBattleLog("③ CPUすごわざ：「" + c.name + "」の効果で捨て札から「" + g.name + "」を手札に加えた！", "#c084fc");
+              usedSkill = true;
+              break;
+            }
+
+            if (c.skillCode === "opp_grave_bottom" && p.grave.length > 0) {
+              const pg = p.grave.pop();
+              p.deck.push(pg);
+              showBattleArrowEffect(c.uid, c.uid, "相手墓地を山札下へ", "#c084fc");
+              setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」があなたの捨て札「" + pg.name + "」を山札の下へ！");
+              addBattleLog("③ CPUすごわざ：「" + c.name + "」の効果であなたの捨て札「" + pg.name + "」を山札の下に置いた！", "#c084fc");
+              usedSkill = true;
+              break;
+            }
+
+            if (c.skillCode === "bounce_deploy_hand" && cpu.hand.length > 0) {
+              // ヨクミルノ：手札に自身よりATKの高いカードがあれば入れ替え
+              const bestHand = cpu.hand.slice().sort(function (a, b) { return b.baseAtk - a.baseAtk; })[0];
+              if (bestHand && bestHand.baseAtk > c.baseAtk) {
+                cpu.field.splice(cIdx, 1);
+                cpu.hand.push(c);
+                const hIdx = cpu.hand.findIndex(function (x) { return x.uid === bestHand.uid; });
+                const deployed = cpu.hand.splice(hIdx, 1)[0];
+                deployed.summonedThisTurn = true;
+                deployed.canAttack = true;
+                deployed.currentHp = deployed.maxHp;
+                cpu.field.push(deployed);
+
+                showBattleArrowEffect(deployed.uid, deployed.uid, "手札から交代出撃！", "#c084fc");
+                setBattleBanner("🤖 CPU ③すごわざ：「" + c.name + "」を手札に戻し「" + deployed.name + "」を場に出した！");
+                addBattleLog("③ CPUすごわざ：「" + c.name + "」を手札に戻し、手札から「" + deployed.name + "」を場に出した！", "#c084fc");
+                usedSkill = true;
+                break;
+              }
+            }
           }
+
+          if (waitForFx) return;
 
           if (!usedSkill) {
             setBattleBanner("🤖 CPU ③すごわざ：発動なし");
@@ -3476,7 +3670,7 @@
           return;
         }
 
-        // ④ CPUアタックフェイズ（1体ずつ矢印線＆演出つきで順番に攻撃）
+        // ④ CPUアタックフェイズ（1体ずつ矢印線＆演出つきで順番に攻撃・撃破時も矢印を表示してから除去）
         if (battleState.phase === "attack") {
           while (battleState.pendingCpuAttackers.length > 0) {
             const nextUid = battleState.pendingCpuAttackers.shift();
@@ -3492,26 +3686,44 @@
             const target = p.field[targetIdx];
             const dmg = atkCard.baseAtk + atkCard.tempAtkBonus;
 
-            showBattleArrowEffect(atkCard.uid, target.uid, "ATK " + dmg + " 攻撃！", "#f59e0b");
-            setBattleBanner("⚔ CPUの攻撃：「" + atkCard.name + "」(ATK" + dmg + ") → あなたの「" + target.name + "」！");
-
             target.currentHp -= dmg;
             atkCard.canAttack = false;
 
             if (target.currentHp <= 0) {
-              p.field.splice(targetIdx, 1);
-              p.grave.push(target);
+              target.currentHp = 0;
+              setBattleBanner("⚔ CPUの攻撃：「" + atkCard.name + "」(ATK" + dmg + ") があなたの「" + target.name + "」を撃破！");
               addBattleLog("⚔ CPUアタック：「" + atkCard.name + "」(ATK" + dmg + ") があなたの「" + target.name + "」を撃破！", "#fb7185");
-            } else {
-              addBattleLog("⚔ CPUアタック：「" + atkCard.name + "」(ATK" + dmg + ") があなたの「" + target.name + "」に攻撃（残りHP: " + target.currentHp + "）", "#f59e0b");
-            }
 
-            renderBattleUI();
-            if (battleState.pendingCpuAttackers.length > 0 && p.field.length > 0) {
-              scheduleNextCpuStep(runCpuTurnStep);
+              showBattleArrowEffect(atkCard.uid, target.uid, "ATK " + dmg + " 撃破！", "#f43f5e", function () {
+                const nowIdx = p.field.findIndex(function (c) { return c.uid === target.uid; });
+                if (nowIdx !== -1) {
+                  p.field.splice(nowIdx, 1);
+                  p.grave.push(target);
+                }
+                renderBattleUI();
+                if (battleState.pendingCpuAttackers.length > 0 && p.field.length > 0) {
+                  scheduleNextCpuStep(runCpuTurnStep);
+                } else {
+                  setBattleBanner("🤖 CPU ④アタック終了 → ⑤ドローフェイズへ");
+                  scheduleNextCpuStep(function () { executeDrawPhase("cpu"); });
+                }
+              });
+              if (battleState.activeFx) {
+                battleState.activeFx.defeatedUids.add(target.uid);
+                renderBattleUI();
+              }
               return;
+            } else {
+              setBattleBanner("⚔ CPUの攻撃：「" + atkCard.name + "」(ATK" + dmg + ") → あなたの「" + target.name + "」！");
+              addBattleLog("⚔ CPUアタック：「" + atkCard.name + "」(ATK" + dmg + ") があなたの「" + target.name + "」に攻撃（残りHP: " + target.currentHp + "）", "#f59e0b");
+              showBattleArrowEffect(atkCard.uid, target.uid, "ATK " + dmg + " 攻撃！", "#f59e0b");
+
+              if (battleState.pendingCpuAttackers.length > 0 && p.field.length > 0) {
+                scheduleNextCpuStep(runCpuTurnStep);
+                return;
+              }
+              break;
             }
-            break;
           }
 
           setBattleBanner("🤖 CPU ④アタック終了 → ⑤ドローフェイズへ");
@@ -3596,6 +3808,9 @@
           if (battleState && battleState.activeFx) {
             if (battleState.activeFx.sourceUid === c.uid) extraCls += " fx-source";
             if (battleState.activeFx.targetUid === c.uid) extraCls += " fx-target";
+            if (battleState.activeFx.defeatedUids && battleState.activeFx.defeatedUids.has(c.uid)) {
+              extraCls += " fx-defeated";
+            }
           }
 
           if (battleState && !battleState.over && battleState.activeSide === "player") {
@@ -3625,7 +3840,11 @@
 
           slots.push(
             '<div class="battle-card' + extraCls + '" data-field-owner="' + owner + '" data-uid="' + escapeHtml(c.uid) + '">' +
-              '<div class="battle-card-char">' + escapeHtml(c.chars.join("/")) + "</div>" +
+              '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                '<span class="battle-card-char">' + escapeHtml(c.chars.join("/")) + "</span>" +
+                '<button type="button" data-zoom-field-owner="' + owner + '" data-uid="' + escapeHtml(c.uid) + '" ' +
+                  'style="padding:1px 5px; font-size:0.65rem; border-width:1px; box-shadow:none; background:#f1f5f9; color:#334155;" title="拡大して能力を確認">🔍</button>' +
+              "</div>" +
               '<div class="battle-card-name">' + escapeHtml(c.name) + "</div>" +
               '<div class="battle-card-stats">' +
                 '<span class="stat-atk">ATK ' + atk + "</span>" +
@@ -4001,10 +4220,36 @@
           }
 
           // 場のカードクリック（自分・CPU）
+          const zoomBtn = e.target.closest("[data-zoom-field-owner]");
+          if (zoomBtn) {
+            e.stopPropagation();
+            const zOwner = zoomBtn.getAttribute("data-zoom-field-owner");
+            const zUid = zoomBtn.getAttribute("data-uid");
+            const cardObj = battleState[zOwner].field.find(function (c) { return c.uid === zUid; });
+            if (cardObj) {
+              const canCast =
+                battleState.activeSide === "player" &&
+                !battleState.over &&
+                battleState.phase === "skill" &&
+                !battleState.skillStep &&
+                zOwner === "player" &&
+                getSkillAvailability(cardObj, "player").canUse;
+              openCardZoomModal(cardObj, zOwner === "player" ? "あなたの場のコトダマン" : "CPUの場のコトダマン", canCast);
+            }
+            return;
+          }
+
           const fieldCardEl = e.target.closest("[data-field-owner]");
-          if (fieldCardEl && battleState.activeSide === "player" && !battleState.over) {
+          if (fieldCardEl) {
             const owner = fieldCardEl.getAttribute("data-field-owner");
             const uid = fieldCardEl.getAttribute("data-uid");
+            const cardObj = battleState[owner].field.find(function (c) { return c.uid === uid; });
+
+            // CPUのターン中やゲーム終了後はクリックで拡大表示
+            if (battleState.activeSide !== "player" || battleState.over) {
+              if (cardObj) openCardZoomModal(cardObj, owner === "player" ? "あなたの場のコトダマン" : "CPUの場のコトダマン", false);
+              return;
+            }
 
             if (battleState.phase === "pick" && owner === "player") {
               if (battleState.selectedPickUids.has(uid)) {
@@ -4014,14 +4259,38 @@
               }
               renderBattleUI();
             } else if (battleState.phase === "skill") {
-              if (!battleState.skillStep && owner === "player") {
-                startPlayerSkill(uid);
-              } else if (battleState.skillStep) {
+              if (battleState.skillStep) {
                 resolvePlayerSkillTarget(uid);
+              } else if (cardObj) {
+                // スキルフェイズ中はいきなり消さず、拡大プレビューから発動ボタンで確認できるようにする
+                const canCast = owner === "player" && getSkillAvailability(cardObj, "player").canUse;
+                openCardZoomModal(cardObj, owner === "player" ? "あなたの場のコトダマン" : "CPUの場のコトダマン", canCast);
               }
             } else if (battleState.phase === "attack") {
-              handlePlayerAttackClick(owner, uid);
+              if (owner === "player" && cardObj && !cardObj.canAttack) {
+                openCardZoomModal(cardObj, "あなたの場のコトダマン", false);
+              } else if (owner === "cpu" && !battleState.selectedAttackerUid && cardObj) {
+                openCardZoomModal(cardObj, "CPUの場のコトダマン", false);
+              } else {
+                handlePlayerAttackClick(owner, uid);
+              }
+            } else if (cardObj) {
+              openCardZoomModal(cardObj, owner === "player" ? "あなたの場のコトダマン" : "CPUの場のコトダマン", false);
             }
+          }
+        });
+
+        // 拡大モーダル内の操作
+        document.getElementById("card-zoom-overlay").addEventListener("click", function (e) {
+          if (e.target.id === "card-zoom-overlay" || e.target.id === "btn-close-zoom" || e.target.id === "btn-close-zoom-bottom") {
+            closeCardZoomModal();
+            return;
+          }
+          const castBtn = e.target.closest("#btn-zoom-cast-skill");
+          if (castBtn) {
+            const uid = castBtn.getAttribute("data-uid");
+            closeCardZoomModal();
+            startPlayerSkill(uid);
           }
         });
 
@@ -4077,7 +4346,20 @@
         });
 
         // 手札＆出題設定
-        document.getElementById("source-mode-select").addEventListener("change", generateRandomWord);
+        document.getElementById("btn-quick-source-deck").addEventListener("click", function () {
+          document.getElementById("source-mode-select").value = "deck";
+          currentActiveLength = 2;
+          generateRandomWord();
+        });
+        document.getElementById("btn-quick-source-hand").addEventListener("click", function () {
+          document.getElementById("source-mode-select").value = "hand";
+          currentActiveLength = 2;
+          generateRandomWord();
+        });
+        document.getElementById("source-mode-select").addEventListener("change", function () {
+          currentActiveLength = 2;
+          generateRandomWord();
+        });
         document.getElementById("length-mode-select").addEventListener("change", generateRandomWord);
         document.getElementById("init-draw-select").addEventListener("change", function () {
           resetHandAndDraw(false);
