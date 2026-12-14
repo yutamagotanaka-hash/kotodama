@@ -276,6 +276,23 @@
       font-weight: 700;
     }
 
+    .custom-kana-bar {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      background: #eef2ff;
+      border: 1.5px solid #818cf8;
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+
+    .custom-kana-bar.open {
+      display: flex;
+    }
+
     .step-progress-bar {
       display: flex;
       flex-wrap: wrap;
@@ -627,16 +644,64 @@
       font-weight: 800;
     }
 
-    /* デッキ構築フォーム＆一覧 */
-    .add-form-grid {
+    /* 手札4枚 単語成立確率パネル */
+    .prob-panel {
+      background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+      border: 2px solid #818cf8;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .prob-grid {
       display: grid;
-      grid-template-columns: 1.3fr 1.2fr auto;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .prob-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .prob-card {
+      background: #ffffff;
+      border: 1.5px solid #c7d2fe;
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .prob-card-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .prob-card-val {
+      font-size: 1.28rem;
+      font-weight: 900;
+      color: #3730a3;
+    }
+
+    /* 新カード作成フォーム（JSONマスター登録対応） */
+    .new-card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
       align-items: end;
     }
 
-    @media (max-width: 680px) {
-      .add-form-grid {
+    @media (max-width: 780px) {
+      .new-card-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .new-card-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -649,7 +714,9 @@
       margin-bottom: 4px;
     }
 
-    .form-field input[type="text"] {
+    .form-field input[type="text"],
+    .form-field input[type="number"],
+    .form-field select {
       width: 100%;
     }
 
@@ -695,6 +762,17 @@
       padding: 2px 7px;
       border-radius: 999px;
       border: 1px solid #059669;
+    }
+
+    .custom-card-tag {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid #f59e0b;
     }
 
     .qty-controls {
@@ -849,7 +927,7 @@
     /* デッキ構築用カードカタログ */
     .catalog-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -1140,18 +1218,25 @@
   <div class="container">
     <!-- 画面切り替えタブ -->
     <div class="tabs">
-      <button type="button" class="tab-btn active" id="tab-play">▶ ことば登録（デッキ全体判定）</button>
+      <button type="button" class="tab-btn active" id="tab-play">▶ ことば登録（辞書作成）</button>
       <button type="button" class="tab-btn" id="tab-battle">⚔ CPU対戦（公式フェイズ戦）</button>
-      <button type="button" class="tab-btn" id="tab-deck">🛠 デッキ構築＆保存（現在 <span id="tab-deck-count">25</span>/25枚）</button>
+      <button type="button" class="tab-btn" id="tab-deck">🛠 デッキ＆新カードJSON管理（<span id="tab-deck-count">25</span>/25枚）</button>
     </div>
 
     <!-- ==========================================
-         1. ことば登録画面（デッキ全体からの二択判定専用）
+         1. ことば登録画面（デッキ全体・五十音全体・指定ひらがな対応）
          ========================================== -->
     <section id="panel-play" class="panel active">
       <div class="judge-stage">
         <div class="judge-meta">
-          <span>出題元: <strong id="current-source-label">デッキ全体 (25枚)</strong></span>
+          <span>出題元:
+            <select id="pool-source-select" style="padding:3px 7px; font-size:0.8rem; border-color:#6366f1;">
+              <option value="deck" selected>デッキ全体 (25枚)</option>
+              <option value="all_seion">五十音すべて（清音46文字）</option>
+              <option value="all_kana">五十音＋濁音・半濁音・小文字（全83文字）</option>
+              <option value="custom_kana">指定したひらがなから登録</option>
+            </select>
+          </span>
           <span>｜</span>
           <span class="status-pill status-ok" id="play-deck-status" style="padding:2px 10px; font-size:0.78rem;">デッキ25枚 OK</span>
           <span>｜</span>
@@ -1164,7 +1249,19 @@
             </select>
           </span>
           <span>｜</span>
+          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:#3730a3;">
+            <input type="checkbox" id="chk-auto-advance-pool" checked style="width:14px; height:14px;" />
+            <span>完了後に他のひらがなへ自動移行</span>
+          </label>
+          <span>｜</span>
           <span>キー操作: [←] ない / [→] ある</span>
+        </div>
+
+        <!-- 指定ひらがな入力バー -->
+        <div class="custom-kana-bar" id="custom-kana-bar">
+          <label for="input-custom-kana-pool" style="font-size:0.82rem; font-weight:800; color:#1e1b4b;">出題するひらがな:</label>
+          <input type="text" id="input-custom-kana-pool" value="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん" style="min-width:260px; flex:1; max-width:520px;" placeholder="例: かきくけこさしすせそん" />
+          <button type="button" class="btn-sm btn-primary" id="btn-apply-custom-kana">この文字で出題</button>
         </div>
 
         <!-- 2〜10ステップ進捗バッジ -->
@@ -1201,10 +1298,10 @@
         <!-- JSONエクスポート＆追記マージバー -->
         <div class="json-panel">
           <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 8px;">
-            💾 JSON保存・共有（ことば履歴＆マイデッキをJSON保存したり、他者のJSONを読み込んで追記マージできます）
+            💾 オールインワンJSON保存・共有（ことば履歴・マイデッキ・新カードマスターをまとめて保存＆他者のJSONと追記マージできます）
           </div>
           <div class="json-btn-row">
-            <button type="button" class="btn-sm btn-primary" id="btn-export-json">⬇ JSON保存</button>
+            <button type="button" class="btn-sm btn-primary" id="btn-export-json">⬇ 全データJSON保存</button>
             <button type="button" class="btn-sm btn-neutral" id="btn-copy-json">📋 JSONコピー</button>
             <label class="btn-sm btn-success" style="cursor: pointer; border: 2px solid var(--border-strong); border-radius: 10px; font-weight: 700; box-shadow: 0 2px 0 var(--border-strong); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.82rem;">
               <span>📂 JSON読込（追記マージ）</span>
@@ -1353,29 +1450,105 @@
     </div>
 
     <!-- ==========================================
-         3. デッキ構築＆保存画面
+         3. デッキ構築＆新カードJSON管理画面
          ========================================== -->
     <section id="panel-deck" class="panel">
       <!-- マイデッキ保存・読込・JSON入出力パネル -->
       <div class="box">
         <div class="box-header">
-          <div class="box-title">💾 デッキ保存＆呼び出し（ブラウザ自動保存・JSONファイル対応）</div>
+          <div class="box-title">💾 デッキ＆新カードパック JSON保存・呼び出し</div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button type="button" class="btn-sm btn-primary" id="btn-export-deck-json">⬇ このデッキをJSON保存</button>
+            <button type="button" class="btn-sm btn-primary" id="btn-export-deck-json">⬇ デッキJSON保存</button>
             <label class="btn-sm btn-neutral" style="cursor: pointer; border: 2px solid var(--border-strong); border-radius: 10px; font-weight: 700; box-shadow: 0 2px 0 var(--border-strong); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.82rem;">
               <span>📂 デッキJSON読込</span>
               <input type="file" id="input-import-deck-file" accept=".json,application/json" style="display: none;" />
             </label>
+            <button type="button" class="btn-sm btn-purple" id="btn-export-cards-json">⬇ 新カードJSON保存</button>
+            <button type="button" class="btn-sm btn-neutral" id="btn-copy-cards-json">📋 新カードJSONコピー</button>
+            <label class="btn-sm btn-success" style="cursor: pointer; border: 2px solid var(--border-strong); border-radius: 10px; font-weight: 700; box-shadow: 0 2px 0 var(--border-strong); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.82rem;">
+              <span>📂 新カードJSON読込</span>
+              <input type="file" id="input-import-cards-file" accept=".json,application/json" style="display: none;" />
+            </label>
+            <button type="button" class="btn-sm btn-neutral" id="btn-toggle-paste-cards">✍ カードJSON貼付</button>
+          </div>
+        </div>
+
+        <div class="json-paste-box" id="cards-paste-box" style="margin-bottom:10px;">
+          <textarea id="textarea-import-cards" placeholder='新カードJSON（または {"カード名": {"chars":["う","ぅ"], "atk":300, "hp":300, "skillCode":"none"}} ）を貼り付けてください...'></textarea>
+          <div style="display: flex; gap: 8px; justify-content: flex-end;">
+            <button type="button" class="btn-sm btn-neutral" id="btn-cancel-paste-cards">閉じる</button>
+            <button type="button" class="btn-sm btn-success" id="btn-exec-paste-cards">＋ 新カードJSONを追加読込</button>
           </div>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <input type="text" id="input-save-deck-name" placeholder="保存するデッキ名（例: 混合バランス軸）" style="flex:1; min-width:200px;" />
+          <input type="text" id="input-save-deck-name" placeholder="保存するデッキ名（例: 新弾混合デッキ）" style="flex:1; min-width:200px;" />
           <button type="button" class="btn-md btn-success" id="btn-save-custom-deck">💾 このデッキを保存</button>
         </div>
 
         <div class="saved-decks-list" id="saved-decks-list">
           <span style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">保存済みマイデッキはまだありません。</span>
+        </div>
+      </div>
+
+      <!-- 新カードマスター作成フォーム（HTML編集不要・JSON化対応） -->
+      <div class="box">
+        <div class="box-header">
+          <div class="box-title">✨ 新カード登録（HTML編集不要・カタログ追加＆JSON保存対応）</div>
+          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">登録したカードは下のカタログに追加され、CPU対戦でも使えます</span>
+        </div>
+
+        <div class="new-card-grid">
+          <div class="form-field">
+            <label for="input-card-name">カード名（必須）</label>
+            <input type="text" id="input-card-name" placeholder="例: ウラミ" />
+          </div>
+          <div class="form-field">
+            <label for="input-card-chars">使用文字（「/」区切り）</label>
+            <input type="text" id="input-card-chars" placeholder="例: う/ぅ または は/ば/ぱ" />
+          </div>
+          <div class="form-field">
+            <label for="input-card-atk">ATK（攻撃力）</label>
+            <input type="number" id="input-card-atk" value="300" step="100" min="0" max="2000" />
+          </div>
+          <div class="form-field">
+            <label for="input-card-hp">HP（体力）</label>
+            <input type="number" id="input-card-hp" value="300" step="100" min="100" max="2000" />
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:10px; margin-top:10px;" class="new-card-skill-row">
+          <div class="form-field">
+            <label for="input-card-skill-code">すごわざ効果タイプ（CPU対戦連動）</label>
+            <select id="input-card-skill-code">
+              <option value="none">能力なし</option>
+              <option value="destroy_opp_field">自身を捨て札に置き、相手の場のコトダマン1体を破壊</option>
+              <option value="revive_self_discard">自身を捨て札に置き、自分の捨て札から1体を場に出す</option>
+              <option value="tutor_grave_field">このターン出した他の1体を捨て札に置き、自分の捨て札から1体を場に出す</option>
+              <option value="salvage_hand">自分の捨て札からコトダマン1体を手札に加える</option>
+              <option value="opp_grave_bottom">相手の捨て札からコトダマン1体を山札の下に置く</option>
+              <option value="buff_self_200">ターン終了時まで自身のATKを200増やす</option>
+              <option value="buff_other_100">このターン出した他の味方1体のATKを100増やす</option>
+              <option value="bounce_deploy_hand">自身を手札に戻し、手札からコトダマン1体を場に出す</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="input-card-skill-text">カードテキスト（空欄なら効果タイプから自動生成）</label>
+            <input type="text" id="input-card-skill-text" placeholder="自動生成または自由入力..." />
+          </div>
+        </div>
+
+        <div style="margin-top: 10px; display: flex; flex-wrap:wrap; justify-content:space-between; align-items: center; gap: 10px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="input-card-unlimited" style="width: 16px; height: 16px;" />
+            <label for="input-card-unlimited" style="font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+              「このカードはデッキに何枚入れてもよい」をONにする
+            </label>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-md btn-purple" id="btn-register-master-only">＋ カタログに新カード登録</button>
+            <button type="button" class="btn-md btn-primary" id="btn-add-card">＋ 登録してデッキに1枚追加</button>
+          </div>
         </div>
       </div>
 
@@ -1390,39 +1563,43 @@
           </div>
         </div>
 
-        <!-- ワンクリック追加：全18種コトダマンカタログ -->
+        <!-- 初手4枚からの2・3・4文字成立確率表示 -->
+        <div class="prob-panel">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px;">
+            <div style="font-size:0.86rem; font-weight:900; color:#1e1b4b;">
+              🎲 初手4枚ドロー時の「ことば」成立確率（全組み合わせ厳密計算）
+            </div>
+            <span style="font-size:0.74rem; font-weight:700; color:#4338ca;" id="prob-dict-info">参照辞書: 0語（登録済みことば含む）</span>
+          </div>
+          <div class="prob-grid">
+            <div class="prob-card">
+              <div class="prob-card-label">2文字ができる確率</div>
+              <div class="prob-card-val" id="prob-len-2">--%</div>
+            </div>
+            <div class="prob-card">
+              <div class="prob-card-label">3文字ができる確率</div>
+              <div class="prob-card-val" id="prob-len-3">--%</div>
+            </div>
+            <div class="prob-card">
+              <div class="prob-card-label">4文字ができる確率</div>
+              <div class="prob-card-val" id="prob-len-4">--%</div>
+            </div>
+            <div class="prob-card" style="background:#eef2ff; border-color:#6366f1;">
+              <div class="prob-card-label" style="color:#312e81;">いずれか（2〜4文字）</div>
+              <div class="prob-card-val" id="prob-len-any" style="color:#4f46e5;">--%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ワンクリック追加：全コトダマンカタログ（初期18種＋JSON追加カード） -->
         <div style="background: var(--surface-sub); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 16px;">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-            <div style="font-size: 0.9rem; font-weight: 800;">🃏 コトダマン一覧からワンクリック追加（全18種・ATK/HP/すごわざ確認）</div>
+            <div style="font-size: 0.9rem; font-weight: 800;">🃏 コトダマン一覧からワンクリック追加（全<span id="catalog-total-count">18</span>種）</div>
             <div style="display:flex; gap:6px; align-items:center;">
               <input type="text" id="catalog-filter-input" placeholder="文字や名前で絞り込み..." style="font-size:0.8rem; padding:4px 8px;" />
             </div>
           </div>
           <div class="catalog-grid" id="deck-catalog-grid"></div>
-        </div>
-
-        <!-- 新規カード追加フォーム（オリジナルカード用） -->
-        <div style="background: var(--surface-sub); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 16px;">
-          <div style="font-size: 0.85rem; font-weight: 800; margin-bottom: 8px;">＋ オリジナルのコトダマンを作成して追加</div>
-          <div class="add-form-grid">
-            <div class="form-field">
-              <label for="input-card-name">カード名（任意）</label>
-              <input type="text" id="input-card-name" placeholder="例: ましろ" />
-            </div>
-            <div class="form-field">
-              <label for="input-card-chars">使用文字（複数時は「/」区切り）</label>
-              <input type="text" id="input-card-chars" placeholder="例: は/ば/ぱ または い" />
-            </div>
-            <div>
-              <button type="button" class="btn-md btn-primary" id="btn-add-card" style="width: 100%;">デッキに追加</button>
-            </div>
-          </div>
-          <div style="margin-top: 8px; display: flex; align-items: center; gap: 6px;">
-            <input type="checkbox" id="input-card-unlimited" style="width: 16px; height: 16px;" />
-            <label for="input-card-unlimited" style="font-size: 0.82rem; font-weight: 700; cursor: pointer;">
-              「このカードはデッキに何枚入れてもよい」をONにする（3枚以上投入可能）
-            </label>
-          </div>
         </div>
 
         <!-- デッキリストテーブル -->
@@ -1441,16 +1618,6 @@
           </table>
         </div>
       </div>
-
-      <div class="box">
-        <div class="box-title" style="margin-bottom: 8px;">📖 デッキ構築＆ゲームルールメモ</div>
-        <ul style="padding-left: 20px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.7;">
-          <li>デッキは<strong>25枚ちょうど</strong>で構築します。</li>
-          <li>同じ文字セットを持つコトダマンは、カード名が違っていても<strong>合計2枚まで</strong>投入できます。</li>
-          <li>「何枚でも入れてよい」を持つカード（イイネピカ、ウェイなど）は3枚以上投入できます。</li>
-          <li>「あ/い/う/え/お」は、直前の文字と母音が一致する場合に伸ばし棒「ー」としても扱えます（例：<code>こ＋お＝こー</code>、<code>ひ＋い＝ひー</code>）。</li>
-        </ul>
-      </div>
     </section>
   </div>
 
@@ -1460,12 +1627,47 @@
     (function () {
       "use strict";
 
-      const STORAGE_KEY = "kotodaman_sim_state_v1";
+      const STORAGE_KEY = "kotodaman_sim_state_v2";
+
+      const SKILL_CODE_DEFAULT_TEXT = {
+        none: "このコトダマンは能力を持たない",
+        destroy_opp_field: "【すごわざ】このコトダマンを捨て札に置く。その後、相手の場からコトダマンを1体選び、捨て札に置く。",
+        revive_self_discard: "【すごわざ】このコトダマンを捨て札に置く。その後、自分の捨て札からコトダマンを1体選び、場に出す。",
+        tutor_grave_field: "【すごわざ】このターン出した他のコトダマンを1体選び、捨て札に置く。その後、自分の捨て札からコトダマンを1体選び、場に出す。",
+        salvage_hand: "【すごわざ】自分の捨て札からコトダマンを1体選び、手札に加える。",
+        opp_grave_bottom: "【すごわざ】相手の捨て札からコトダマンを1体選び、山札の下に置く。",
+        buff_self_200: "【すごわざ】ターン終了時まで、このコトダマンのATKを200増やす。",
+        buff_other_100: "【すごわざ】このターン出した他のコトダマンを1体選ぶ。ターン終了時まで、選んだコトダマンのATKを100増やす。",
+        bounce_deploy_hand: "【すごわざ】このコトダマンを手札に戻す。その後、自分の手札からコトダマンを1体選び、場に出す。"
+      };
+
+      const SEION_KANA = [
+        "あ", "い", "う", "え", "お",
+        "か", "き", "く", "け", "こ",
+        "さ", "し", "す", "せ", "そ",
+        "た", "ち", "つ", "て", "と",
+        "な", "に", "ぬ", "ね", "の",
+        "は", "ひ", "ふ", "へ", "ほ",
+        "ま", "み", "む", "め", "も",
+        "や", "ゆ", "よ",
+        "ら", "り", "る", "れ", "ろ",
+        "わ", "を", "ん"
+      ];
+
+      const ALL_KANA = SEION_KANA.concat([
+        "が", "ぎ", "ぐ", "げ", "ご",
+        "ざ", "じ", "ず", "ぜ", "ぞ",
+        "だ", "ぢ", "づ", "で", "ど",
+        "ば", "び", "ぶ", "べ", "ぼ",
+        "ぱ", "ぴ", "ぷ", "ぺ", "ぽ",
+        "ぁ", "ぃ", "ぅ", "ぇ", "ぉ",
+        "っ", "ゃ", "ゅ", "ょ"
+      ]);
 
       // ==========================================
-      // 1. プリセットデッキ定義（各25枚・公式ATK/HP/すごわざ完全収録）
+      // 1. 初期カードマスター定義（＋動的追加カード対応）
       // ==========================================
-      const CARD_MASTER = {
+      const BASE_CARD_MASTER = {
         "イイネピカ": { chars: ["い"], unlimited: true, atk: 200, hp: 300, skillCode: "none", skillText: "※このカードはデッキに何枚入れてもよい。" },
         "アジンガーX": { chars: ["あ", "ぁ"], unlimited: false, atk: 300, hp: 200, skillCode: "revive_self_discard", skillText: "【すごわざ】このコトダマンを捨て札に置く。その後、自分の捨て札からコトダマンを1体選び、場に出す。" },
         "サイボクウォリアー": { chars: ["さ", "ざ"], unlimited: false, atk: 400, hp: 200, skillCode: "none", skillText: "このコトダマンは能力を持たない" },
@@ -1485,6 +1687,12 @@
         "ヨクミルノ": { chars: ["よ", "ょ"], unlimited: false, atk: 400, hp: 200, skillCode: "bounce_deploy_hand", skillText: "【すごわざ】このコトダマンを手札に戻す。その後、自分の手札からコトダマンを1体選び、場に出す。" },
         "ユーキ": { chars: ["ゆ", "ゅ"], unlimited: false, atk: 200, hp: 400, skillCode: "buff_self_200", skillText: "【すごわざ】ターン終了時まで、このコトダマンのATKを200増やす。" }
       };
+
+      let customCardMaster = {}; // JSONやUIから追加された新カード
+
+      function getAllCardMaster() {
+        return Object.assign({}, BASE_CARD_MASTER, customCardMaster);
+      }
 
       const BASE_DICTIONARY = new Set([
         "あい", "あう", "あお", "あか", "あき", "あさ", "あし", "あせ", "あたい", "あたま", "あつい", "あま", "あまい", "あめ",
@@ -1550,7 +1758,7 @@
       // ==========================================
       let currentDeckName = "い軸ましろ";
       let deckEntries = [];
-      let savedDecks = []; // [{ id, name, entries, updatedAt }]
+      let savedDecks = [];
       let currentWord = [];
       let history = [];
       let skippedWords = new Set();
@@ -1566,6 +1774,7 @@
             currentDeckName: currentDeckName,
             deckEntries: deckEntries,
             savedDecks: savedDecks,
+            customCardMaster: customCardMaster,
             history: history
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -1576,7 +1785,7 @@
 
       function loadAppStateFromStorage() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("kotodaman_sim_state_v1");
           if (!raw) return false;
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.history)) {
@@ -1584,6 +1793,9 @@
           }
           if (parsed && Array.isArray(parsed.savedDecks)) {
             savedDecks = parsed.savedDecks;
+          }
+          if (parsed && parsed.customCardMaster && typeof parsed.customCardMaster === "object") {
+            customCardMaster = parsed.customCardMaster;
           }
           if (parsed && Array.isArray(parsed.deckEntries) && parsed.deckEntries.length > 0) {
             currentDeckName = parsed.currentDeckName || "保存デッキ";
@@ -1669,7 +1881,7 @@
       }
 
       // ==========================================
-      // 3. デッキ構築＆保存スロット管理ロジック
+      // 3. デッキ構築＆新カードJSONマスター管理ロジック
       // ==========================================
       function getTotalDeckCount() {
         return deckEntries.reduce(function (sum, item) {
@@ -1803,10 +2015,11 @@
       function exportDeckJsonFile() {
         const payload = {
           app: "kotodaman_deck",
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           deckName: currentDeckName,
-          entries: deckEntries
+          entries: deckEntries,
+          customCards: customCardMaster
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -1826,6 +2039,9 @@
           if (!parsed || !Array.isArray(parsed.entries)) {
             showToast("デッキJSON形式が正しくありません", "error");
             return;
+          }
+          if (parsed.customCards && typeof parsed.customCards === "object") {
+            mergeCustomCardsObject(parsed.customCards);
           }
           currentDeckName = parsed.deckName || "読込デッキ";
           deckEntries = parsed.entries.map(function (e, idx) {
@@ -1847,6 +2063,89 @@
         }
       }
 
+      // 新カードマスター単体JSONエクスポート・追記インポート
+      function exportCustomCardsJsonFile() {
+        const payload = {
+          app: "kotodaman_card_pack",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          cards: customCardMaster
+        };
+        const count = Object.keys(customCardMaster).length;
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "kotodaman_cards_" + count + "types.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("新カードJSONファイルを保存しました（" + count + "種類）", "success");
+      }
+
+      function copyCustomCardsJsonToClipboard() {
+        const payload = {
+          app: "kotodaman_card_pack",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          cards: customCardMaster
+        };
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const temp = document.createElement("textarea");
+        temp.value = jsonStr;
+        temp.style.position = "fixed";
+        temp.style.left = "-9999px";
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand("copy");
+          showToast("新カードJSONをコピーしました（" + Object.keys(customCardMaster).length + "種類）", "success");
+        } catch (err) {
+          showToast("コピーに失敗しました", "error");
+        }
+        document.body.removeChild(temp);
+      }
+
+      function mergeCustomCardsObject(cardsObj) {
+        if (!cardsObj || typeof cardsObj !== "object") return 0;
+        let count = 0;
+        Object.keys(cardsObj).forEach(function (name) {
+          const item = cardsObj[name];
+          if (!item || !Array.isArray(item.chars) || item.chars.length === 0) return;
+          const skillCode = SKILL_CODE_DEFAULT_TEXT[item.skillCode] ? item.skillCode : "none";
+          customCardMaster[name] = {
+            chars: item.chars.map(String),
+            unlimited: Boolean(item.unlimited),
+            atk: Number(item.atk) >= 0 ? Number(item.atk) : 300,
+            hp: Number(item.hp) > 0 ? Number(item.hp) : 300,
+            skillCode: skillCode,
+            skillText: typeof item.skillText === "string" && item.skillText.trim()
+              ? item.skillText.trim()
+              : SKILL_CODE_DEFAULT_TEXT[skillCode]
+          };
+          count++;
+        });
+        return count;
+      }
+
+      function importCustomCardsJsonText(text) {
+        try {
+          const parsed = JSON.parse(text);
+          const cardsObj = parsed && parsed.cards ? parsed.cards : parsed;
+          const merged = mergeCustomCardsObject(cardsObj);
+          if (merged === 0) {
+            showToast("有効なカードデータが見つかりませんでした", "error");
+            return;
+          }
+          saveAppStateToStorage();
+          renderDeckUI();
+          showToast("新カード " + merged + "種類をカタログに追記しました！", "success");
+        } catch (err) {
+          showToast("カードJSONの解析に失敗しました：" + err.message, "error");
+        }
+      }
+
       function parseCharsInput(raw) {
         const cleaned = raw.trim().replace(/／/g, "/").replace(/\s+/g, "");
         if (!cleaned) return [];
@@ -1863,62 +2162,60 @@
         return unique;
       }
 
-      function handleAddCard() {
+      function registerNewCardFromForm(alsoAddToDeck) {
         const nameInput = document.getElementById("input-card-name");
         const charsInput = document.getElementById("input-card-chars");
+        const atkInput = document.getElementById("input-card-atk");
+        const hpInput = document.getElementById("input-card-hp");
+        const skillCodeSelect = document.getElementById("input-card-skill-code");
+        const skillTextInput = document.getElementById("input-card-skill-text");
         const unlimitedInput = document.getElementById("input-card-unlimited");
 
         const chars = parseCharsInput(charsInput.value);
         if (chars.length === 0) {
-          showToast("ひらがなを1文字以上入力してください", "error");
+          showToast("使用文字（ひらがな）を1文字以上入力してください", "error");
           return;
         }
 
-        const total = getTotalDeckCount();
-        if (total >= TARGET_DECK_SIZE) {
-          showToast("デッキは既に25枚です。先に他のカードを減らしてください", "error");
-          return;
-        }
-
-        const unlimited = unlimitedInput.checked;
-        const charsKey = getCharsKey(chars);
         const cardName = nameInput.value.trim() || chars.join("/");
+        const atk = Math.max(0, parseInt(atkInput.value, 10) || 0);
+        const hp = Math.max(100, parseInt(hpInput.value, 10) || 300);
+        const skillCode = skillCodeSelect.value || "none";
+        const skillText = skillTextInput.value.trim() || SKILL_CODE_DEFAULT_TEXT[skillCode] || "このコトダマンは能力を持たない";
+        const unlimited = unlimitedInput.checked;
 
-        if (!unlimited) {
-          const sameInfo = getSameCharsCount(charsKey, null);
-          if (sameInfo.normalCount >= 2) {
-            showToast("同文字2枚制限：文字「" + chars.join("/") + "」の通常カードは既に2枚入っています", "error");
-            return;
-          }
+        customCardMaster[cardName] = {
+          chars: chars,
+          unlimited: unlimited,
+          atk: atk,
+          hp: hp,
+          skillCode: skillCode,
+          skillText: skillText
+        };
+
+        saveAppStateToStorage();
+        renderDeckCatalog();
+
+        if (!alsoAddToDeck) {
+          nameInput.value = "";
+          charsInput.value = "";
+          skillTextInput.value = "";
+          showToast("新カード「" + cardName + "」をカタログに登録しました！", "success");
+          return;
         }
 
-        const existing = deckEntries.find(function (item) {
-          return (
-            item.name === cardName &&
-            getCharsKey(item.chars) === charsKey &&
-            item.unlimited === unlimited
-          );
-        });
-
-        if (existing) {
-          existing.count += 1;
-        } else {
-          deckEntries.push({
-            id: "custom_" + Date.now() + "_" + Math.random(),
-            name: cardName,
-            chars: chars,
-            count: 1,
-            unlimited: unlimited
-          });
-        }
-
-        currentDeckName = "カスタムデッキ";
+        addMasterCardQuick(cardName, 1);
         nameInput.value = "";
         charsInput.value = "";
+        skillTextInput.value = "";
+      }
+
+      function deleteCustomMasterCard(cardName) {
+        if (!customCardMaster[cardName]) return;
+        delete customCardMaster[cardName];
         saveAppStateToStorage();
-        renderDeckUI();
-        generateRandomWord();
-        showToast("「" + cardName + "」を1枚追加しました", "success");
+        renderDeckCatalog();
+        showToast("追加カード「" + cardName + "」をカタログから削除しました", "info");
       }
 
       function changeEntryCount(id, delta) {
@@ -1961,7 +2258,8 @@
       }
 
       function addMasterCardQuick(cardName, addCount) {
-        const meta = CARD_MASTER[cardName];
+        const master = getAllCardMaster();
+        const meta = master[cardName];
         if (!meta) return;
         const total = getTotalDeckCount();
         const availableSpace = TARGET_DECK_SIZE - total;
@@ -2009,14 +2307,20 @@
         const filterInput = document.getElementById("catalog-filter-input");
         const keyword = filterInput ? filterInput.value.trim() : "";
 
-        const names = Object.keys(CARD_MASTER).filter(function (name) {
+        const master = getAllCardMaster();
+        const allNames = Object.keys(master);
+        const countEl = document.getElementById("catalog-total-count");
+        if (countEl) countEl.textContent = allNames.length;
+
+        const names = allNames.filter(function (name) {
           if (!keyword) return true;
-          const m = CARD_MASTER[name];
+          const m = master[name];
           return name.indexOf(keyword) !== -1 || m.chars.join("/").indexOf(keyword) !== -1 || m.skillText.indexOf(keyword) !== -1;
         });
 
         grid.innerHTML = names.map(function (name) {
-          const m = CARD_MASTER[name];
+          const m = master[name];
+          const isCustom = Boolean(customCardMaster[name]);
           const inDeckCount = deckEntries.reduce(function (sum, e) {
             return e.name === name ? sum + e.count : sum;
           }, 0);
@@ -2025,17 +2329,19 @@
               '<div>' +
                 '<div class="catalog-top">' +
                   '<span class="catalog-char">' + escapeHtml(m.chars.join("/")) + "</span>" +
-                  '<strong style="font-size:0.88rem;">' + escapeHtml(name) + "</strong>" +
+                  '<strong style="font-size:0.86rem;">' + escapeHtml(name) + "</strong>" +
                   '<span style="font-size:0.75rem; font-weight:900; color:' + (inDeckCount > 0 ? "#6d28d9" : "#64748b") + ';">' + inDeckCount + "枚</span>" +
                 "</div>" +
-                '<div style="font-size:0.74rem; font-weight:800; color:#334155; margin:4px 0;">' +
-                  '<span style="color:#e11d48;">ATK ' + m.atk + '</span> ／ <span style="color:#0284c7;">HP ' + m.hp + "</span>" +
+                '<div style="font-size:0.74rem; font-weight:800; color:#334155; margin:4px 0; display:flex; align-items:center; justify-content:space-between;">' +
+                  '<span><span style="color:#e11d48;">ATK ' + m.atk + '</span> ／ <span style="color:#0284c7;">HP ' + m.hp + "</span></span>" +
+                  (isCustom ? '<span class="custom-card-tag">追加カード</span>' : "") +
                 "</div>" +
                 '<div class="catalog-skill">' + escapeHtml(m.skillText) + "</div>" +
               "</div>" +
               '<div style="display:flex; gap:6px; margin-top:4px;">' +
                 '<button type="button" class="btn-sm btn-primary" style="flex:1;" data-catalog-add="' + escapeHtml(name) + '" data-add-qty="1">＋1枚</button>' +
                 '<button type="button" class="btn-sm btn-purple" style="flex:1;" data-catalog-add="' + escapeHtml(name) + '" data-add-qty="2">＋2枚</button>' +
+                (isCustom ? '<button type="button" class="btn-sm btn-danger" style="padding:4px 8px;" data-catalog-del="' + escapeHtml(name) + '" title="カタログから削除">×</button>' : "") +
               "</div>" +
             "</div>"
           );
@@ -2112,10 +2418,175 @@
         }
         renderDeckCatalog();
         renderSavedDecksUI();
+        updateDeckWordProbabilities();
       }
 
       // ==========================================
-      // 4. デッキ全体からの重複除外出題＆二択判定ロジック
+      // デッキ4枚ドロー時の2・3・4文字成立確率（厳密計算）
+      // ==========================================
+      function updateDeckWordProbabilities() {
+        const el2 = document.getElementById("prob-len-2");
+        const el3 = document.getElementById("prob-len-3");
+        const el4 = document.getElementById("prob-len-4");
+        const elAny = document.getElementById("prob-len-any");
+        const infoEl = document.getElementById("prob-dict-info");
+        if (!el2 || !el3 || !el4 || !elAny) return;
+
+        const cards = [];
+        deckEntries.forEach(function (entry) {
+          for (let i = 0; i < entry.count; i++) {
+            cards.push(entry.chars);
+          }
+        });
+
+        const dict = getBattleKnownDictionary();
+        if (infoEl) {
+          infoEl.textContent = "参照辞書: " + dict.size + "語（初期辞書＋「〇 ある」登録済み）";
+        }
+
+        const n = cards.length;
+        if (n < 4) {
+          el2.textContent = "--%";
+          el3.textContent = "--%";
+          el4.textContent = "--%";
+          elAny.textContent = "--%";
+          return;
+        }
+
+        // 文字数ごとの辞書セット（raw読みと伸ばし棒読みの両方を判定可能にするため、辞書語長で分類）
+        const dict2 = new Set();
+        const dict3 = new Set();
+        const dict4 = new Set();
+        dict.forEach(function (w) {
+          if (w.length === 2) dict2.add(w);
+          else if (w.length === 3) dict3.add(w);
+          else if (w.length === 4) dict4.add(w);
+        });
+
+        // 4枚の手札 [c0, c1, c2, c3] から作れる2・3・4文字の判定
+        const PERMS_2 = [
+          [0, 1], [0, 2], [0, 3],
+          [1, 0], [1, 2], [1, 3],
+          [2, 0], [2, 1], [2, 3],
+          [3, 0], [3, 1], [3, 2]
+        ];
+        const PERMS_3 = [
+          [0, 1, 2], [0, 1, 3], [0, 2, 1], [0, 2, 3], [0, 3, 1], [0, 3, 2],
+          [1, 0, 2], [1, 0, 3], [1, 2, 0], [1, 2, 3], [1, 3, 0], [1, 3, 2],
+          [2, 0, 1], [2, 0, 3], [2, 1, 0], [2, 1, 3], [2, 3, 0], [2, 3, 1],
+          [3, 0, 1], [3, 0, 2], [3, 1, 0], [3, 1, 2], [3, 2, 0], [3, 2, 1]
+        ];
+        const PERMS_4 = [
+          [0, 1, 2, 3], [0, 1, 3, 2], [0, 2, 1, 3], [0, 2, 3, 1], [0, 3, 1, 2], [0, 3, 2, 1],
+          [1, 0, 2, 3], [1, 0, 3, 2], [1, 2, 0, 3], [1, 2, 3, 0], [1, 3, 0, 2], [1, 3, 2, 0],
+          [2, 0, 1, 3], [2, 0, 3, 1], [2, 1, 0, 3], [2, 1, 3, 0], [2, 3, 0, 1], [2, 3, 1, 0],
+          [3, 0, 1, 2], [3, 0, 2, 1], [3, 1, 0, 2], [3, 1, 2, 0], [3, 2, 0, 1], [3, 2, 1, 0]
+        ];
+
+        function checkLen2(h) {
+          for (let p = 0; p < PERMS_2.length; p++) {
+            const idx = PERMS_2[p];
+            const aList = h[idx[0]];
+            const bList = h[idx[1]];
+            for (let ia = 0; ia < aList.length; ia++) {
+              const ca = aList[ia];
+              for (let ib = 0; ib < bList.length; ib++) {
+                const cb = bList[ib];
+                const raw = ca + cb;
+                if (dict2.has(raw)) return true;
+                const choon = buildChoonReading([ca, cb]);
+                if (choon && dict2.has(choon)) return true;
+              }
+            }
+          }
+          return false;
+        }
+
+        function checkLen3(h) {
+          for (let p = 0; p < PERMS_3.length; p++) {
+            const idx = PERMS_3[p];
+            const aList = h[idx[0]];
+            const bList = h[idx[1]];
+            const cList = h[idx[2]];
+            for (let ia = 0; ia < aList.length; ia++) {
+              const ca = aList[ia];
+              for (let ib = 0; ib < bList.length; ib++) {
+                const cb = bList[ib];
+                for (let ic = 0; ic < cList.length; ic++) {
+                  const cc = cList[ic];
+                  const raw = ca + cb + cc;
+                  if (dict3.has(raw)) return true;
+                  const choon = buildChoonReading([ca, cb, cc]);
+                  if (choon && dict3.has(choon)) return true;
+                }
+              }
+            }
+          }
+          return false;
+        }
+
+        function checkLen4(h) {
+          for (let p = 0; p < PERMS_4.length; p++) {
+            const idx = PERMS_4[p];
+            const aList = h[idx[0]];
+            const bList = h[idx[1]];
+            const cList = h[idx[2]];
+            const dList = h[idx[3]];
+            for (let ia = 0; ia < aList.length; ia++) {
+              const ca = aList[ia];
+              for (let ib = 0; ib < bList.length; ib++) {
+                const cb = bList[ib];
+                for (let ic = 0; ic < cList.length; ic++) {
+                  const cc = cList[ic];
+                  for (let id = 0; id < dList.length; id++) {
+                    const cd = dList[id];
+                    const raw = ca + cb + cc + cd;
+                    if (dict4.has(raw)) return true;
+                    const choon = buildChoonReading([ca, cb, cc, cd]);
+                    if (choon && dict4.has(choon)) return true;
+                  }
+                }
+              }
+            }
+          }
+          return false;
+        }
+
+        let totalHands = 0;
+        let hit2 = 0;
+        let hit3 = 0;
+        let hit4 = 0;
+        let hitAny = 0;
+
+        for (let i = 0; i < n - 3; i++) {
+          for (let j = i + 1; j < n - 2; j++) {
+            for (let k = j + 1; k < n - 1; k++) {
+              for (let l = k + 1; l < n; l++) {
+                totalHands++;
+                const hand4 = [cards[i], cards[j], cards[k], cards[l]];
+                const ok2 = checkLen2(hand4);
+                const ok3 = checkLen3(hand4);
+                const ok4 = checkLen4(hand4);
+                if (ok2) hit2++;
+                if (ok3) hit3++;
+                if (ok4) hit4++;
+                if (ok2 || ok3 || ok4) hitAny++;
+              }
+            }
+          }
+        }
+
+        const fmt = function (cnt) {
+          return totalHands > 0 ? ((cnt / totalHands) * 100).toFixed(1) + "%" : "--%";
+        };
+        el2.textContent = fmt(hit2);
+        el3.textContent = fmt(hit3);
+        el4.textContent = fmt(hit4);
+        elAny.textContent = fmt(hitAny);
+      }
+
+      // ==========================================
+      // 4. 重複除外出題＆二択判定ロジック（デッキ全体／五十音／指定ひらがな対応）
       // ==========================================
       function getJudgedWordSet() {
         const set = new Set();
@@ -2129,7 +2600,53 @@
         return set;
       }
 
-      function getDeckPool() {
+      function getCurrentWordPool() {
+        const sourceMode = document.getElementById("pool-source-select").value;
+        const customBar = document.getElementById("custom-kana-bar");
+        if (customBar) {
+          if (sourceMode === "custom_kana") {
+            customBar.classList.add("open");
+          } else {
+            customBar.classList.remove("open");
+          }
+        }
+
+        if (sourceMode === "all_seion") {
+          return {
+            label: "五十音すべて (46文字)",
+            allowReuse: true,
+            items: SEION_KANA.map(function (ch, idx) {
+              return { uid: "seion_" + idx, name: "五十音", chars: [ch] };
+            })
+          };
+        }
+
+        if (sourceMode === "all_kana") {
+          return {
+            label: "全ひらがな (83文字)",
+            allowReuse: true,
+            items: ALL_KANA.map(function (ch, idx) {
+              return { uid: "kana_" + idx, name: "全ひらがな", chars: [ch] };
+            })
+          };
+        }
+
+        if (sourceMode === "custom_kana") {
+          const raw = document.getElementById("input-custom-kana-pool").value || "";
+          const chars = raw.replace(/[\s/／、,。]/g, "").split("").filter(Boolean);
+          const uniqueChars = [];
+          chars.forEach(function (c) {
+            if (uniqueChars.indexOf(c) === -1) uniqueChars.push(c);
+          });
+          return {
+            label: "指定ひらがな (" + uniqueChars.length + "文字)",
+            allowReuse: true,
+            items: uniqueChars.map(function (ch, idx) {
+              return { uid: "ckana_" + idx, name: "指定文字", chars: [ch] };
+            })
+          };
+        }
+
         const full = [];
         let idx = 1;
         deckEntries.forEach(function (entry) {
@@ -2141,18 +2658,24 @@
             });
           }
         });
-        return full;
+        return {
+          label: "デッキ全体 (" + full.length + "枚)",
+          allowReuse: false,
+          items: full
+        };
       }
 
-      function pickCandidateForLength(pool, targetLen, excludedSet) {
-        if (pool.length < targetLen) return null;
+      function pickCandidateForLength(poolInfo, targetLen, excludedSet) {
+        const pool = poolInfo.items;
+        if (!poolInfo.allowReuse && pool.length < targetLen) return null;
+        if (pool.length === 0) return null;
 
-        const maxTrials = 300;
+        const maxTrials = 320;
         for (let t = 0; t < maxTrials; t++) {
           const indices = [];
           while (indices.length < targetLen) {
             const r = Math.floor(Math.random() * pool.length);
-            if (indices.indexOf(r) === -1) {
+            if (poolInfo.allowReuse || indices.indexOf(r) === -1) {
               indices.push(r);
             }
           }
@@ -2196,30 +2719,27 @@
 
       function generateRandomWord() {
         const lengthMode = document.getElementById("length-mode-select").value;
-        const pool = getDeckPool();
+        const poolInfo = getCurrentWordPool();
         const excludedSet = getJudgedWordSet();
 
-        const sourceLabel = document.getElementById("current-source-label");
         const mainTextEl = document.getElementById("main-word-text");
         const badgesEl = document.getElementById("sub-word-badges");
 
-        sourceLabel.textContent = "デッキ全体 (" + pool.length + "枚)";
-
-        if (pool.length === 0) {
+        if (poolInfo.items.length === 0) {
           currentWord = [];
           mainTextEl.textContent = "---";
-          badgesEl.innerHTML = '<span class="raw-badge">デッキにカードがありません</span>';
+          badgesEl.innerHTML = '<span class="raw-badge">出題元の文字・カードがありません</span>';
           renderStepProgressBar(lengthMode, 0);
           return;
         }
 
         let candidate = null;
-        const maxPossibleLen = Math.min(10, pool.length);
+        const maxPossibleLen = poolInfo.allowReuse ? 10 : Math.min(10, poolInfo.items.length);
 
         if (lengthMode === "sequential2to10") {
           if (currentActiveLength < 2) currentActiveLength = 2;
           for (let len = currentActiveLength; len <= maxPossibleLen; len++) {
-            const found = pickCandidateForLength(pool, len, excludedSet);
+            const found = pickCandidateForLength(poolInfo, len, excludedSet);
             if (found) {
               currentActiveLength = len;
               candidate = found;
@@ -2228,7 +2748,7 @@
           }
           if (!candidate) {
             for (let len = 2; len < currentActiveLength && len <= maxPossibleLen; len++) {
-              const found = pickCandidateForLength(pool, len, excludedSet);
+              const found = pickCandidateForLength(poolInfo, len, excludedSet);
               if (found) {
                 currentActiveLength = len;
                 candidate = found;
@@ -2245,11 +2765,11 @@
           } else if (lengthMode === "uniform1to6") {
             lengths = [1, 2, 3, 4, 5, 6];
           }
-          lengths = shuffle(lengths.filter(function (l) { return l <= pool.length; }));
-          if (lengths.length === 0) lengths = [pool.length];
+          lengths = shuffle(lengths.filter(function (l) { return l <= maxPossibleLen; }));
+          if (lengths.length === 0) lengths = [maxPossibleLen];
 
           for (let i = 0; i < lengths.length; i++) {
-            const found = pickCandidateForLength(pool, lengths[i], excludedSet);
+            const found = pickCandidateForLength(poolInfo, lengths[i], excludedSet);
             if (found) {
               candidate = found;
               currentActiveLength = lengths[i];
@@ -2261,10 +2781,26 @@
         renderStepProgressBar(lengthMode, maxPossibleLen);
 
         if (!candidate) {
+          const autoAdvanceChk = document.getElementById("chk-auto-advance-pool");
+          const sourceSel = document.getElementById("pool-source-select");
+          if (autoAdvanceChk && autoAdvanceChk.checked && sourceSel) {
+            const order = ["deck", "all_seion", "all_kana"];
+            const curIdx = order.indexOf(sourceSel.value);
+            if (curIdx !== -1 && curIdx < order.length - 1) {
+              const nextPool = order[curIdx + 1];
+              sourceSel.value = nextPool;
+              currentActiveLength = 2;
+              const nextLabel = nextPool === "all_seion" ? "五十音すべて（46文字）" : "全ひらがな（83文字）";
+              showToast("「" + poolInfo.label + "」の登録が完了！自動で「" + nextLabel + "」へ移行しました", "success");
+              generateRandomWord();
+              return;
+            }
+          }
+
           currentWord = [];
           mainTextEl.textContent = "完了！";
           badgesEl.innerHTML =
-            '<span class="raw-badge">現在のデッキ（' + pool.length + "枚）の未判定パターンをすべて出し切りました！</span>";
+            '<span class="raw-badge">' + escapeHtml(poolInfo.label) + " の未判定パターンをすべて出し切りました！</span>";
           return;
         }
 
@@ -2283,7 +2819,11 @@
         }
         badgeItems.push(
           '<span class="card-breakdown-badge">' +
-            escapeHtml(candidate.map(function (x) { return "[" + x.char + "]" + x.cardName; }).join(" ＋ ")) +
+            escapeHtml(
+              poolInfo.allowReuse
+                ? candidate.map(function (x) { return "[" + x.char + "]"; }).join(" ＋ ")
+                : candidate.map(function (x) { return "[" + x.char + "]" + x.cardName; }).join(" ＋ ")
+            ) +
           "</span>"
         );
         badgesEl.innerHTML = badgeItems.join("");
@@ -2295,11 +2835,14 @@
           return;
         }
 
+        const poolInfo = getCurrentWordPool();
         const rawChars = currentWord.map(function (x) { return x.char; });
         const rawStr = rawChars.join("");
         const choonStr = buildChoonReading(rawChars);
         const wordStr = choonStr || rawStr;
-        const cardsLabel = currentWord.map(function (x) { return "[" + x.char + "]" + x.cardName; }).join(" + ");
+        const cardsLabel = poolInfo.allowReuse
+          ? currentWord.map(function (x) { return "[" + x.char + "]"; }).join(" + ")
+          : currentWord.map(function (x) { return "[" + x.char + "]" + x.cardName; }).join(" + ");
 
         const existingIdx = history.findIndex(function (rec) {
           return rec.word === wordStr;
@@ -2311,8 +2854,8 @@
           raw: rawStr,
           cards: cardsLabel,
           isYes: Boolean(isYes),
-          deckName: currentDeckName,
-          mode: "デッキ全体",
+          deckName: poolInfo.allowReuse ? poolInfo.label : currentDeckName,
+          mode: poolInfo.label,
           timestamp: new Date().toISOString()
         };
 
@@ -2323,6 +2866,7 @@
 
         saveAppStateToStorage();
         renderHistoryUI();
+        updateDeckWordProbabilities();
         generateRandomWord();
       }
 
@@ -2422,11 +2966,12 @@
       function buildExportJsonString() {
         const payload = {
           app: "kotodaman_word_simulator",
-          version: 2,
+          version: 3,
           exportedAt: new Date().toISOString(),
           deckName: currentDeckName,
           deckEntries: deckEntries,
           savedDecks: savedDecks,
+          customCards: customCardMaster,
           records: history
         };
         return JSON.stringify(payload, null, 2);
@@ -2444,7 +2989,7 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast("JSONファイルをダウンロードしました（ことば" + history.length + "件・デッキ情報含む）", "success");
+        showToast("全データJSONを保存しました（ことば" + history.length + "件・新カード" + Object.keys(customCardMaster).length + "種）", "success");
       }
 
       function copyHistoryJsonToClipboard() {
@@ -2469,12 +3014,7 @@
           const parsed = JSON.parse(jsonText);
           const incomingList = Array.isArray(parsed)
             ? parsed
-            : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
-
-          if (!incomingList) {
-            showToast("JSON形式が正しくありません（records配列が見つかりません）", "error");
-            return false;
-          }
+            : (parsed && Array.isArray(parsed.records) ? parsed.records : []);
 
           let addedCount = 0;
           let updatedCount = 0;
@@ -2517,11 +3057,23 @@
             });
           }
 
+          let addedCardsCount = 0;
+          if (parsed && parsed.customCards && typeof parsed.customCards === "object") {
+            addedCardsCount += mergeCustomCardsObject(parsed.customCards);
+          }
+          if (parsed && parsed.cards && typeof parsed.cards === "object") {
+            addedCardsCount += mergeCustomCardsObject(parsed.cards);
+          }
+
           saveAppStateToStorage();
           renderDeckUI();
           renderHistoryUI();
           generateRandomWord();
-          showToast("JSON追記マージ完了：新規 " + addedCount + "件追加 / " + updatedCount + "件更新", "success");
+          showToast(
+            "JSON追記マージ完了：ことば新規" + addedCount + "件 / 更新" + updatedCount + "件" +
+            (addedCardsCount > 0 ? "・新カード" + addedCardsCount + "種" : ""),
+            "success"
+          );
           return true;
         } catch (e) {
           showToast("JSONの解析に失敗しました：" + e.message, "error");
@@ -2574,7 +3126,8 @@
         const modal = document.getElementById("card-zoom-modal");
         if (!overlay || !modal || !card) return;
 
-        const meta = CARD_MASTER[card.name] || {
+        const master = getAllCardMaster();
+        const meta = master[card.name] || {
           atk: card.baseAtk || 300,
           hp: card.maxHp || 300,
           skillCode: card.skillCode || "none",
@@ -2723,7 +3276,8 @@
       }
 
       function createBattleCardInstance(entry, owner, index) {
-        const meta = CARD_MASTER[entry.name] || {
+        const master = getAllCardMaster();
+        const meta = master[entry.name] || {
           atk: 300,
           hp: 300,
           skillCode: "none",
@@ -3433,6 +3987,7 @@
               }
               break;
             }
+
             if (c.skillCode === "tutor_grave_field") {
               const otherCalled = cpu.field.filter(function (x) { return x.calledThisTurn && x.uid !== c.uid; });
               if (otherCalled.length > 0) {
@@ -3778,11 +4333,12 @@
         document.getElementById("cpu-field-slots").innerHTML = renderFieldSlotsHtml(battleState.cpu.field, "cpu");
         document.getElementById("player-field-slots").innerHTML = renderFieldSlotsHtml(battleState.player.field, "player");
 
+        const master = getAllCardMaster();
         const selectedCallUids = new Set(battleState.callWordSelection.map(function (x) { return x.uid; }));
         const handGrid = document.getElementById("battle-player-hand-grid");
         handGrid.innerHTML = battleState.player.hand
           .map(function (card) {
-            const meta = CARD_MASTER[card.name] || { atk: 300, hp: 300, skillText: "" };
+            const meta = master[card.name] || { atk: card.baseAtk || 300, hp: card.maxHp || 300, skillText: "" };
             const isSelected = selectedCallUids.has(card.uid);
             const isHandTarget =
               battleState.skillStep &&
@@ -4015,6 +4571,18 @@
         tabPlay.addEventListener("click", function () { switchMainTab("play"); });
         tabBattle.addEventListener("click", function () { switchMainTab("battle"); });
         tabDeck.addEventListener("click", function () { switchMainTab("deck"); });
+
+        // 出題元プール切替
+        document.getElementById("pool-source-select").addEventListener("change", function () {
+          currentActiveLength = 2;
+          generateRandomWord();
+        });
+
+        document.getElementById("btn-apply-custom-kana").addEventListener("click", function () {
+          currentActiveLength = 2;
+          generateRandomWord();
+          showToast("指定ひらがなで出題を更新しました", "success");
+        });
 
         // CPU対戦イベント
         document.getElementById("btn-start-battle").addEventListener("click", startNewBattle);
@@ -4255,7 +4823,7 @@
           }
         });
 
-        // マイデッキ保存・読込・削除
+        // マイデッキ＆新カードJSON保存・読込・削除
         document.getElementById("btn-save-custom-deck").addEventListener("click", saveCurrentDeckToSlot);
         document.getElementById("btn-export-deck-json").addEventListener("click", exportDeckJsonFile);
         document.getElementById("input-import-deck-file").addEventListener("change", function (e) {
@@ -4269,6 +4837,38 @@
           reader.readAsText(file, "UTF-8");
         });
 
+        document.getElementById("btn-export-cards-json").addEventListener("click", exportCustomCardsJsonFile);
+        document.getElementById("btn-copy-cards-json").addEventListener("click", copyCustomCardsJsonToClipboard);
+        document.getElementById("input-import-cards-file").addEventListener("change", function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            importCustomCardsJsonText(ev.target.result);
+            e.target.value = "";
+          };
+          reader.readAsText(file, "UTF-8");
+        });
+
+        const cardsPasteBox = document.getElementById("cards-paste-box");
+        const cardsPasteTextarea = document.getElementById("textarea-import-cards");
+        document.getElementById("btn-toggle-paste-cards").addEventListener("click", function () {
+          cardsPasteBox.classList.toggle("open");
+        });
+        document.getElementById("btn-cancel-paste-cards").addEventListener("click", function () {
+          cardsPasteBox.classList.remove("open");
+        });
+        document.getElementById("btn-exec-paste-cards").addEventListener("click", function () {
+          const text = cardsPasteTextarea.value.trim();
+          if (!text) {
+            showToast("新カードJSONを入力してください", "error");
+            return;
+          }
+          importCustomCardsJsonText(text);
+          cardsPasteTextarea.value = "";
+          cardsPasteBox.classList.remove("open");
+        });
+
         document.getElementById("saved-decks-list").addEventListener("click", function (e) {
           const btn = e.target.closest("button[data-slot-action]");
           if (!btn) return;
@@ -4278,13 +4878,19 @@
           if (action === "del") deleteSavedDeckSlot(id);
         });
 
-        // デッキ構築操作
+        // デッキ構築＆新カード登録操作
         document.getElementById("deck-catalog-grid").addEventListener("click", function (e) {
-          const btn = e.target.closest("button[data-catalog-add]");
-          if (!btn) return;
-          const cardName = btn.getAttribute("data-catalog-add");
-          const qty = parseInt(btn.getAttribute("data-add-qty"), 10) || 1;
-          addMasterCardQuick(cardName, qty);
+          const addBtn = e.target.closest("button[data-catalog-add]");
+          if (addBtn) {
+            const cardName = addBtn.getAttribute("data-catalog-add");
+            const qty = parseInt(addBtn.getAttribute("data-add-qty"), 10) || 1;
+            addMasterCardQuick(cardName, qty);
+            return;
+          }
+          const delBtn = e.target.closest("button[data-catalog-del]");
+          if (delBtn) {
+            deleteCustomMasterCard(delBtn.getAttribute("data-catalog-del"));
+          }
         });
 
         const catalogFilterInput = document.getElementById("catalog-filter-input");
@@ -4292,7 +4898,13 @@
           catalogFilterInput.addEventListener("input", renderDeckCatalog);
         }
 
-        document.getElementById("btn-add-card").addEventListener("click", handleAddCard);
+        document.getElementById("btn-register-master-only").addEventListener("click", function () {
+          registerNewCardFromForm(false);
+        });
+        document.getElementById("btn-add-card").addEventListener("click", function () {
+          registerNewCardFromForm(true);
+        });
+
         document.getElementById("btn-clear-deck").addEventListener("click", function () {
           deckEntries = [];
           currentDeckName = "空のデッキ";
