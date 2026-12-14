@@ -325,6 +325,77 @@
       color: #065f46;
     }
 
+    /* 文字登録達成ゲージ */
+    .pool-progress-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .pool-stage-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .pool-stage-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #64748b;
+    }
+
+    .pool-stage-badge.active {
+      background: #eef2ff;
+      border-color: #4f46e5;
+      color: #3730a3;
+      box-shadow: 0 2px 5px rgba(79, 70, 229, 0.18);
+    }
+
+    .pool-stage-badge.completed {
+      background: #d1fae5;
+      border-color: #059669;
+      color: #065f46;
+    }
+
+    .progress-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid #94a3b8;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5 0%, #06b6d4 55%, #10b981 100%);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
     .word-display-area {
       min-height: 150px;
       display: flex;
@@ -1254,6 +1325,11 @@
             <span>完了後に他のひらがなへ自動移行</span>
           </label>
           <span>｜</span>
+          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:#047857;" title="先頭の「ん・拗音・長音・促音」および「拗音+長音」「拗音+拗音」「長音+長音」の並びを出題から除外します">
+            <input type="checkbox" id="chk-phonetic-filter" checked style="width:14px; height:14px;" />
+            <span>不自然な並びを自動除外</span>
+          </label>
+          <span>｜</span>
           <span>キー操作: [←] ない / [→] ある</span>
         </div>
 
@@ -1262,6 +1338,18 @@
           <label for="input-custom-kana-pool" style="font-size:0.82rem; font-weight:800; color:#1e1b4b;">出題するひらがな:</label>
           <input type="text" id="input-custom-kana-pool" value="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん" style="min-width:260px; flex:1; max-width:520px;" placeholder="例: かきくけこさしすせそん" />
           <button type="button" class="btn-sm btn-primary" id="btn-apply-custom-kana">この文字で出題</button>
+        </div>
+
+        <!-- 文字登録達成ゲージ（デッキ内 → 五十音 → 全ひらがな移行進捗） -->
+        <div class="pool-progress-box" id="pool-progress-box">
+          <div class="pool-stage-flow" id="pool-stage-flow"></div>
+          <div class="progress-header-row">
+            <span id="pool-progress-title" style="color:#1e1b4b;">📊 文字登録達成度: 計算中...</span>
+            <span id="pool-progress-detail" style="color:#4f46e5;">0 / 0 パターン（0.0%）</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="pool-progress-fill"></div>
+          </div>
         </div>
 
         <!-- 2〜10ステップ進捗バッジ -->
@@ -1870,6 +1958,39 @@
           }
         }
         return converted ? result.join("") : null;
+      }
+
+      // 先頭禁止（ん・拗音・長音・促音）および禁止連続（拗音+長音 / 拗音+拗音 / 長音+長音）の判定
+      function isInvalidKanaSequence(rawChars, displayWord) {
+        const YOON_CHARS = "ゃゅょぁぃぅぇぉ";
+        const CHOON_CHARS = "ー";
+        const INVALID_HEAD_CHARS = "んゃゅょぁぃぅぇぉーっ";
+
+        const checkChars = function (arr) {
+          if (!arr || arr.length === 0) return true;
+          // 1. 最初に「ん、拗音、長音、促音」が出た場合は除外
+          if (INVALID_HEAD_CHARS.indexOf(arr[0]) !== -1) {
+            return true;
+          }
+          // 2. 「拗音と長音」「拗音と拗音」「長音と長音」の並びを除外
+          for (let i = 0; i < arr.length - 1; i++) {
+            const prev = arr[i];
+            const curr = arr[i + 1];
+            const prevIsYoon = YOON_CHARS.indexOf(prev) !== -1;
+            const currIsYoon = YOON_CHARS.indexOf(curr) !== -1;
+            const prevIsChoon = CHOON_CHARS.indexOf(prev) !== -1;
+            const currIsChoon = CHOON_CHARS.indexOf(curr) !== -1;
+
+            if (prevIsYoon && currIsChoon) return true; // 拗音と長音
+            if (prevIsYoon && currIsYoon) return true;  // 拗音と拗音
+            if (prevIsChoon && currIsChoon) return true; // 長音と長音
+          }
+          return false;
+        };
+
+        if (checkChars(rawChars)) return true;
+        if (displayWord && checkChars(displayWord.split(""))) return true;
+        return false;
       }
 
       function escapeHtml(str) {
@@ -2670,7 +2791,10 @@
         if (!poolInfo.allowReuse && pool.length < targetLen) return null;
         if (pool.length === 0) return null;
 
-        const maxTrials = 320;
+        const filterChk = document.getElementById("chk-phonetic-filter");
+        const usePhoneticFilter = !filterChk || filterChk.checked;
+
+        const maxTrials = 600;
         for (let t = 0; t < maxTrials; t++) {
           const indices = [];
           while (indices.length < targetLen) {
@@ -2693,6 +2817,10 @@
           const rawStr = rawChars.join("");
           const choonStr = buildChoonReading(rawChars);
           const displayWord = choonStr || rawStr;
+
+          if (usePhoneticFilter && isInvalidKanaSequence(rawChars, displayWord)) {
+            continue;
+          }
 
           if (!excludedSet.has(displayWord) && !excludedSet.has(rawStr)) {
             return picked;
@@ -2717,10 +2845,155 @@
         }).join("");
       }
 
+      // 現在の出題プールにおける全パターン数と判定済み数を算出して達成ゲージを描画
+      function updatePoolProgressGauge(poolInfo, lengthMode, excludedSet) {
+        const flowEl = document.getElementById("pool-stage-flow");
+        const titleEl = document.getElementById("pool-progress-title");
+        const detailEl = document.getElementById("pool-progress-detail");
+        const fillEl = document.getElementById("pool-progress-fill");
+        if (!flowEl || !titleEl || !detailEl || !fillEl) return;
+
+        const sourceMode = document.getElementById("pool-source-select").value;
+        const stages = [
+          { key: "deck", label: "① デッキ内の文字" },
+          { key: "all_seion", label: "② 五十音すべて(46字)" },
+          { key: "all_kana", label: "③ 全ひらがな(83字)" }
+        ];
+        const curStageIdx = stages.findIndex(function (s) { return s.key === sourceMode; });
+
+        if (sourceMode === "custom_kana") {
+          flowEl.innerHTML = '<span class="pool-stage-badge active">★ 指定ひらがなカスタム登録モード</span>';
+        } else {
+          flowEl.innerHTML = stages.map(function (st, idx) {
+            let cls = "pool-stage-badge";
+            if (idx === curStageIdx) cls += " active";
+            else if (curStageIdx !== -1 && idx < curStageIdx) cls += " completed";
+            const arrow = idx < stages.length - 1 ? '<span style="color:#94a3b8;">▶</span>' : "";
+            return '<span class="' + cls + '">' + st.label + "</span>" + arrow;
+          }).join("");
+        }
+
+        if (poolInfo.items.length === 0) {
+          titleEl.textContent = "📊 文字登録達成度：出題対象なし";
+          detailEl.textContent = "0 / 0（0.0%）";
+          fillEl.style.width = "0%";
+          return;
+        }
+
+        // 対象とする文字数範囲を決定（標準は2〜4文字、1〜6均等モード時は1〜4文字）
+        const targetLengths = lengthMode === "uniform1to6" ? [1, 2, 3, 4] : [2, 3, 4];
+        const maxPossibleLen = poolInfo.allowReuse ? 4 : Math.min(4, poolInfo.items.length);
+        const validLengths = targetLengths.filter(function (l) { return l <= maxPossibleLen; });
+
+        let totalPatterns = 0;
+        let donePatterns = 0;
+
+        if (!poolInfo.allowReuse) {
+          // デッキ内：同じ文字種のカードはまとめて重複組み合わせを高速列挙
+          const charCounts = {};
+          poolInfo.items.forEach(function (card) {
+            card.chars.forEach(function (ch) {
+              charCounts[ch] = (charCounts[ch] || 0) + 1;
+            });
+          });
+          // 各カードスロットごとの選択肢（cards[i].chars）から重複なし順列でユニーク文字列を列挙
+          const cards = poolInfo.items;
+          const uniqueAllWords = new Set();
+          const usedIdx = new Array(cards.length).fill(false);
+
+          function dfsDeck(depth, targetLen, accChars) {
+            if (depth === targetLen) {
+              const rawStr = accChars.join("");
+              const choonStr = buildChoonReading(accChars);
+              const disp = choonStr || rawStr;
+              if (!uniqueAllWords.has(disp)) {
+                uniqueAllWords.add(disp);
+                if (excludedSet.has(disp) || excludedSet.has(rawStr)) {
+                  donePatterns++;
+                }
+              }
+              return;
+            }
+            const seenCharAtDepth = new Set();
+            for (let i = 0; i < cards.length; i++) {
+              if (usedIdx[i]) continue;
+              usedIdx[i] = true;
+              const chList = cards[i].chars;
+              for (let k = 0; k < chList.length; k++) {
+                const ch = chList[k];
+                if (seenCharAtDepth.has(ch)) continue;
+                seenCharAtDepth.add(ch);
+                accChars.push(ch);
+                dfsDeck(depth + 1, targetLen, accChars);
+                accChars.pop();
+              }
+              usedIdx[i] = false;
+            }
+          }
+
+          validLengths.forEach(function (len) {
+            dfsDeck(0, len, []);
+          });
+          totalPatterns = uniqueAllWords.size;
+        } else {
+          // 五十音・全ひらがな・指定ひらがな：文字集合上の全パターン数と該当済み履歴数を計算
+          const charSet = new Set();
+          poolInfo.items.forEach(function (item) {
+            item.chars.forEach(function (c) { charSet.add(c); });
+          });
+          const k = charSet.size;
+          validLengths.forEach(function (len) {
+            totalPatterns += Math.pow(k, len);
+          });
+
+          const countedDisp = new Set();
+          excludedSet.forEach(function (w) {
+            if (!w || validLengths.indexOf(w.length) === -1) return;
+            // 伸ばし棒を含む場合は元の並び(raw)側でも判定するため、ここでは文字集合で構成可能かチェック
+            let ok = true;
+            for (let i = 0; i < w.length; i++) {
+              const ch = w[i];
+              if (ch !== "ー" && !charSet.has(ch)) {
+                ok = false;
+                break;
+              }
+            }
+            if (ok && !countedDisp.has(w)) {
+              countedDisp.add(w);
+              donePatterns++;
+            }
+          });
+          if (donePatterns > totalPatterns) donePatterns = totalPatterns;
+        }
+
+        const remaining = Math.max(0, totalPatterns - donePatterns);
+        const pct = totalPatterns > 0 ? Math.min(100, (donePatterns / totalPatterns) * 100) : 0;
+        const pctStr = pct >= 10 ? pct.toFixed(1) : pct.toFixed(2);
+
+        const nextStageLabel =
+          sourceMode === "deck" ? "五十音すべて" :
+          sourceMode === "all_seion" ? "全ひらがな" :
+          sourceMode === "all_kana" ? "全ステージ制覇" : "完了";
+
+        if (remaining === 0 && totalPatterns > 0) {
+          titleEl.textContent = "🎉 「" + poolInfo.label + "」の主要パターン（" + validLengths.join("・") + "文字）を達成！";
+          detailEl.textContent = donePatterns.toLocaleString() + " / " + totalPatterns.toLocaleString() + "（100%）";
+        } else {
+          titleEl.textContent =
+            "📊 " + poolInfo.label + "（" + validLengths.join("・") + "文字）：あと " +
+            remaining.toLocaleString() + " 個で「" + nextStageLabel + "」へ";
+          detailEl.textContent =
+            donePatterns.toLocaleString() + " / " + totalPatterns.toLocaleString() + "（" + pctStr + "%）";
+        }
+        fillEl.style.width = pct.toFixed(2) + "%";
+      }
+
       function generateRandomWord() {
         const lengthMode = document.getElementById("length-mode-select").value;
         const poolInfo = getCurrentWordPool();
         const excludedSet = getJudgedWordSet();
+
+        updatePoolProgressGauge(poolInfo, lengthMode, excludedSet);
 
         const mainTextEl = document.getElementById("main-word-text");
         const badgesEl = document.getElementById("sub-word-badges");
@@ -4750,6 +5023,13 @@
           currentActiveLength = 2;
           generateRandomWord();
         });
+
+        const phoneticFilterChk = document.getElementById("chk-phonetic-filter");
+        if (phoneticFilterChk) {
+          phoneticFilterChk.addEventListener("change", function () {
+            generateRandomWord();
+          });
+        }
 
         document.addEventListener("keydown", function (e) {
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
