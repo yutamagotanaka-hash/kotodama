@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>コトダマン風デッキ＆ことば判定シミュレーター</title>
+  <title>コトダマン風デッキ＆CPU対戦シミュレーター</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -21,10 +21,7 @@
       --success-hover: #047857;
       --danger: #e11d48;
       --danger-hover: #be123c;
-      --warning: #d97706;
-      --warning-bg: #fef3c7;
       --radius: 14px;
-      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
     }
 
     * {
@@ -38,18 +35,17 @@
       background-color: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding-bottom: 48px;
+      padding-bottom: 40px;
     }
 
-    /* ヘッダー */
     header {
       background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
       color: #ffffff;
-      padding: 14px 16px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      padding: 12px 16px;
       position: sticky;
       top: 0;
       z-index: 30;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
 
     .header-inner {
@@ -63,9 +59,8 @@
     }
 
     .app-title {
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       font-weight: 800;
-      letter-spacing: 0.02em;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -87,14 +82,13 @@
       gap: 8px;
     }
 
-    /* ボタン共通 */
     button {
       font-family: inherit;
       cursor: pointer;
       border: 2px solid var(--border-strong);
       border-radius: 10px;
       font-weight: 700;
-      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.06s ease, background-color 0.12s ease;
       box-shadow: 0 2px 0 var(--border-strong);
       display: inline-flex;
       align-items: center;
@@ -113,54 +107,30 @@
       box-shadow: none;
     }
 
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 0.82rem;
-    }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+    .btn-md { padding: 9px 16px; font-size: 0.9rem; }
 
-    .btn-md {
-      padding: 9px 16px;
-      font-size: 0.9rem;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-    }
+    .btn-primary { background: var(--primary); color: #ffffff; }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
 
-    .btn-purple {
-      background: var(--purple);
-      color: #ffffff;
-    }
+    .btn-purple { background: var(--purple); color: #ffffff; }
     .btn-purple:hover:not(:disabled) { background: var(--purple-hover); }
 
-    .btn-success {
-      background: var(--success);
-      color: #ffffff;
-    }
+    .btn-success { background: var(--success); color: #ffffff; }
     .btn-success:hover:not(:disabled) { background: var(--success-hover); }
 
-    .btn-danger {
-      background: var(--danger);
-      color: #ffffff;
-    }
+    .btn-danger { background: var(--danger); color: #ffffff; }
     .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
 
-    .btn-neutral {
-      background: #ffffff;
-      color: var(--text);
-    }
+    .btn-neutral { background: #ffffff; color: var(--text); }
     .btn-neutral:hover:not(:disabled) { background: #e2e8f0; }
 
-    /* レイアウトコンテナ */
     .container {
       max-width: 1120px;
-      margin: 18px auto 0;
+      margin: 16px auto 0;
       padding: 0 14px;
     }
 
-    /* タブナビゲーション */
     .tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -169,14 +139,12 @@
     }
 
     @media (max-width: 680px) {
-      .tabs {
-        grid-template-columns: 1fr;
-      }
+      .tabs { grid-template-columns: 1fr; }
     }
 
     .tab-btn {
-      padding: 12px;
-      font-size: 0.94rem;
+      padding: 11px;
+      font-size: 0.92rem;
       background: #e2e8f0;
       color: var(--text-muted);
       border-color: #94a3b8;
@@ -190,20 +158,14 @@
       box-shadow: 0 3px 0 var(--border-strong);
     }
 
-    .panel {
-      display: none;
-    }
-    .panel.active {
-      display: block;
-    }
+    .panel { display: none; }
+    .panel.active { display: block; }
 
-    /* カードボックス */
     .box {
       background: var(--surface);
       border: 2px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
-      box-shadow: var(--shadow);
       margin-bottom: 16px;
     }
 
@@ -213,8 +175,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-bottom: 12px;
-      margin-bottom: 14px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
       border-bottom: 2px solid #f1f5f9;
     }
 
@@ -226,311 +188,18 @@
       gap: 8px;
     }
 
-    /* ステータスバッジ */
     .status-pill {
-      padding: 5px 12px;
+      padding: 4px 11px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 800;
       border: 2px solid;
     }
 
-    .status-ok {
-      background: #d1fae5;
-      color: #065f46;
-      border-color: #059669;
-    }
+    .status-ok { background: #d1fae5; color: #065f46; border-color: #059669; }
+    .status-warn { background: #fef3c7; color: #92400e; border-color: #d97706; }
+    .status-err { background: #ffe4e6; color: #9f1239; border-color: #e11d48; }
 
-    .status-warn {
-      background: #fef3c7;
-      color: #92400e;
-      border-color: #d97706;
-    }
-
-    .status-err {
-      background: #ffe4e6;
-      color: #9f1239;
-      border-color: #e11d48;
-    }
-
-    /* プレイ画面：二択メインステージ */
-    .judge-stage {
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-      border: 3px solid var(--border-strong);
-      border-radius: 18px;
-      padding: 20px 16px;
-      text-align: center;
-      box-shadow: 0 6px 0 var(--border-strong);
-      margin-bottom: 18px;
-    }
-
-    .judge-meta {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-
-    .custom-kana-bar {
-      display: none;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-      background: #eef2ff;
-      border: 1.5px solid #818cf8;
-      padding: 8px 12px;
-      border-radius: 12px;
-    }
-
-    .custom-kana-bar.open {
-      display: flex;
-    }
-
-    .step-progress-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 5px;
-      margin-bottom: 12px;
-    }
-
-    .step-pill {
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1.5px solid #cbd5e1;
-      background: #f8fafc;
-      color: #64748b;
-    }
-
-    .step-pill.current {
-      background: #4f46e5;
-      border-color: #312e81;
-      color: #ffffff;
-      box-shadow: 0 2px 4px rgba(79, 70, 229, 0.3);
-    }
-
-    .step-pill.done {
-      background: #d1fae5;
-      border-color: #059669;
-      color: #065f46;
-    }
-
-    /* 文字登録達成ゲージ */
-    .pool-progress-box {
-      background: #f8fafc;
-      border: 2px solid #cbd5e1;
-      border-radius: 14px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-      text-align: left;
-    }
-
-    .pool-stage-flow {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 8px;
-      font-size: 0.76rem;
-      font-weight: 800;
-    }
-
-    .pool-stage-badge {
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      color: #64748b;
-    }
-
-    .pool-stage-badge.active {
-      background: #eef2ff;
-      border-color: #4f46e5;
-      color: #3730a3;
-      box-shadow: 0 2px 5px rgba(79, 70, 229, 0.18);
-    }
-
-    .pool-stage-badge.completed {
-      background: #d1fae5;
-      border-color: #059669;
-      color: #065f46;
-    }
-
-    .progress-header-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 6px;
-      margin-bottom: 5px;
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 14px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1.5px solid #94a3b8;
-      position: relative;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #4f46e5 0%, #06b6d4 55%, #10b981 100%);
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-
-    .word-display-area {
-      min-height: 150px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
-      border: 2.5px solid #6366f1;
-      border-radius: 16px;
-      padding: 20px 14px;
-      margin-bottom: 16px;
-      box-shadow: inset 0 2px 6px rgba(99, 102, 241, 0.12);
-    }
-
-    .main-word-text {
-      font-size: clamp(2.5rem, 7vw, 4rem);
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      color: #1e1b4b;
-      line-height: 1.2;
-      word-break: break-all;
-      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
-    }
-
-    .sub-word-badges {
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .raw-badge {
-      background: #fef3c7;
-      border: 1.5px solid #f59e0b;
-      color: #92400e;
-      font-size: 0.8rem;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
-    }
-
-    .card-breakdown-badge {
-      background: rgba(255, 255, 255, 0.9);
-      border: 1.5px solid #a5b4fc;
-      color: #3730a3;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-
-    /* 二択ボタン */
-    .choice-buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      max-width: 560px;
-      margin: 0 auto 10px;
-    }
-
-    .choice-btn {
-      padding: 16px 12px;
-      font-size: 1.15rem;
-      font-weight: 900;
-      border-radius: 14px;
-      border-width: 3px;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .choice-sub {
-      font-size: 0.72rem;
-      font-weight: 700;
-      opacity: 0.9;
-    }
-
-    /* 手札グリッド（CPU対戦用） */
-    .hand-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-      gap: 10px;
-    }
-
-    .hand-card {
-      background: #ffffff;
-      border: 2px solid var(--border-strong);
-      border-radius: 12px;
-      padding: 8px 6px;
-      text-align: center;
-      box-shadow: 0 3px 0 var(--border-strong);
-      user-select: none;
-      transition: transform 0.1s ease, background-color 0.15s ease;
-    }
-
-    .hand-card.multi {
-      background: #fffbeb;
-      border-color: #d97706;
-      cursor: pointer;
-    }
-
-    .hand-card.multi:hover {
-      transform: translateY(-2px);
-      background: #fef3c7;
-    }
-
-    .hand-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.68rem;
-      font-weight: 800;
-      color: var(--text-muted);
-      min-height: 16px;
-    }
-
-    .hand-card-char {
-      font-size: 2.1rem;
-      font-weight: 900;
-      color: var(--text);
-      line-height: 1.2;
-      margin: 4px 0;
-    }
-
-    .hand-card-name {
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* コントロール行 */
     .control-group {
       display: inline-flex;
       align-items: center;
@@ -559,143 +228,353 @@
       border-color: var(--primary);
     }
 
-    /* 統計＆履歴 */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
+    /* ==========================================
+       CPU対戦モード専用スタイル
+       ========================================== */
+    .battle-arena {
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 3px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
     }
 
-    .stat-card {
-      background: var(--surface-sub);
-      border: 2px solid var(--border);
+    #battle-fx-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .fx-line-anim {
+      stroke-dasharray: 12 6;
+      animation: dashFlow 0.7s linear infinite;
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -36; }
+    }
+
+    .cpu-banner {
+      background: linear-gradient(90deg, #1e1b4b, #312e81, #1e1b4b);
+      border: 2px solid #fbbf24;
+      color: #fef08a;
       border-radius: 12px;
-      padding: 10px;
+      padding: 9px 14px;
+      margin-bottom: 12px;
+      font-weight: 900;
+      font-size: 0.92rem;
       text-align: center;
     }
 
-    .stat-label {
-      font-size: 0.75rem;
-      font-weight: 800;
-      color: var(--text-muted);
-    }
-
-    .stat-value {
-      font-size: 1.4rem;
-      font-weight: 900;
-      color: var(--text);
-    }
-
-    .history-list {
-      max-height: 360px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .history-item {
+    .battle-topbar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 800;
-      border: 2px solid;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
     }
 
-    .history-item.yes {
-      background: #ecfdf5;
-      border-color: #6ee7b7;
-      color: #065f46;
-    }
-
-    .history-item.no {
-      background: #fff1f2;
-      border-color: #fda4af;
-      color: #9f1239;
-    }
-
-    .history-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .history-word-line {
+    .phase-stepper {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      justify-content: center;
       gap: 6px;
+      margin-bottom: 12px;
     }
 
-    .history-main-word {
-      font-size: 1.15rem;
+    .phase-step {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+      border: 1.5px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .phase-step.active {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #fef08a;
+    }
+
+    .phase-step.skipped {
+      text-decoration: line-through;
+      opacity: 0.5;
+    }
+
+    .zone-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .zone-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .field-slots {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .field-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 480px) {
+      .field-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .battle-card {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2.5px solid #334155;
+      border-radius: 12px;
+      padding: 7px 6px;
+      text-align: center;
+      position: relative;
+      user-select: none;
+    }
+
+    .battle-card.selectable {
+      cursor: pointer;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
+    .battle-card.selected {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px #f59e0b;
+    }
+
+    .battle-card.can-attack {
+      border-color: #f43f5e;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.45);
+    }
+
+    .battle-card.fx-source {
+      box-shadow: 0 0 0 4px #38bdf8 !important;
+      border-color: #38bdf8 !important;
+    }
+
+    .battle-card.fx-target {
+      box-shadow: 0 0 0 4px #f43f5e !important;
+      border-color: #f43f5e !important;
+    }
+
+    .battle-card.fx-defeated::after {
+      content: "撃破 / 破壊！";
+      position: absolute;
+      inset: 0;
+      background: rgba(225, 29, 72, 0.85);
+      color: #ffffff;
       font-weight: 900;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
     }
 
-    .history-meta-line {
+    .battle-card-char {
+      font-size: 1.5rem;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .battle-card-name {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 2px 0;
+    }
+
+    .battle-card-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 900;
+      background: #f1f5f9;
+      padding: 2px 5px;
+      border-radius: 6px;
+      margin-top: 3px;
+    }
+
+    .stat-atk { color: #e11d48; }
+    .stat-hp { color: #0284c7; }
+
+    .battle-card-skill {
+      font-size: 0.62rem;
+      color: #475569;
+      margin-top: 3px;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .empty-slot {
+      border: 2px dashed rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-size: 0.72rem;
-      opacity: 0.8;
+      color: rgba(148, 163, 184, 0.55);
       font-weight: 700;
     }
 
-    .history-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .action-console {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2.5px solid #6366f1;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
     }
 
-    /* JSON共有・インポートパネル */
-    .json-panel {
-      background: var(--surface-sub);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-
-    .json-btn-row {
+    .word-builder-strip {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: 8px;
+      min-height: 56px;
+      background: #eef2ff;
+      border: 2px dashed #818cf8;
+      border-radius: 12px;
+      padding: 10px;
+      margin: 10px 0;
     }
 
-    .json-paste-box {
-      margin-top: 10px;
-      display: none;
+    .word-tile {
+      background: #4f46e5;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-weight: 900;
+      display: inline-flex;
       flex-direction: column;
-      gap: 8px;
+      align-items: center;
+      cursor: pointer;
+      border: 2px solid #1e1b4b;
     }
 
-    .json-paste-box.open {
-      display: flex;
+    .hand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
     }
 
-    textarea {
-      width: 100%;
-      min-height: 92px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.8rem;
-      padding: 8px;
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      resize: vertical;
+    .hand-card {
       background: #ffffff;
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      user-select: none;
+    }
+
+    .hand-card.multi {
+      background: #fffbeb;
+      border-color: #d97706;
+    }
+
+    .hand-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      min-height: 16px;
+    }
+
+    .hand-card-char {
+      font-size: 2rem;
+      font-weight: 900;
       color: var(--text);
+      line-height: 1.2;
+      margin: 3px 0;
     }
 
-    textarea:focus {
-      outline: none;
-      border-color: var(--primary);
+    .hand-card-name {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* マイデッキ保存スロット */
+    .battle-log-box {
+      max-height: 170px;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .log-entry {
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .card-zoom-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .card-zoom-overlay.open { display: flex; }
+
+    .card-zoom-modal {
+      background: #ffffff;
+      color: #0f172a;
+      border: 4px solid #1e1b4b;
+      border-radius: 20px;
+      max-width: 380px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    /* ==========================================
+       デッキ構築＆新カード管理画面
+       ========================================== */
     .saved-decks-list {
       display: flex;
       flex-wrap: wrap;
@@ -715,7 +594,6 @@
       font-weight: 800;
     }
 
-    /* 手札4枚 単語成立確率パネル */
     .prob-panel {
       background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
       border: 2px solid #818cf8;
@@ -732,9 +610,7 @@
     }
 
     @media (max-width: 640px) {
-      .prob-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      .prob-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     .prob-card {
@@ -745,19 +621,9 @@
       text-align: center;
     }
 
-    .prob-card-label {
-      font-size: 0.74rem;
-      font-weight: 800;
-      color: var(--text-muted);
-    }
+    .prob-card-label { font-size: 0.74rem; font-weight: 800; color: var(--text-muted); }
+    .prob-card-val { font-size: 1.25rem; font-weight: 900; color: #3730a3; }
 
-    .prob-card-val {
-      font-size: 1.28rem;
-      font-weight: 900;
-      color: #3730a3;
-    }
-
-    /* 新カード作成フォーム（JSONマスター登録対応） */
     .new-card-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -766,15 +632,11 @@
     }
 
     @media (max-width: 780px) {
-      .new-card-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      .new-card-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media (max-width: 480px) {
-      .new-card-grid {
-        grid-template-columns: 1fr;
-      }
+      .new-card-grid { grid-template-columns: 1fr; }
     }
 
     .form-field label {
@@ -787,13 +649,57 @@
 
     .form-field input[type="text"],
     .form-field input[type="number"],
-    .form-field select {
-      width: 100%;
+    .form-field select { width: 100%; }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
-    .deck-table-wrapper {
-      overflow-x: auto;
+    .catalog-card {
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
     }
+
+    .catalog-card.in-deck {
+      background: #f5f3ff;
+      border-color: #8b5cf6;
+    }
+
+    .catalog-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .catalog-char {
+      background: #1e1b4b;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.92rem;
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+
+    .catalog-skill {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+      background: var(--surface-sub);
+      padding: 5px 7px;
+      border-radius: 7px;
+    }
+
+    .deck-table-wrapper { overflow-x: auto; }
 
     table {
       width: 100%;
@@ -802,7 +708,7 @@
     }
 
     th, td {
-      padding: 10px 8px;
+      padding: 9px 8px;
       text-align: left;
       border-bottom: 1.5px solid #e2e8f0;
     }
@@ -860,11 +766,195 @@
       border-radius: 8px;
     }
 
-    /* トースト通知 */
+    /* ==========================================
+       おまけ：ことば登録（4文字優先・「ある」のみ）
+       ========================================== */
+    .judge-stage {
+      background: #ffffff;
+      border: 3px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 18px 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .judge-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .custom-kana-bar {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      background: #eef2ff;
+      border: 1.5px solid #818cf8;
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+
+    .custom-kana-bar.open { display: flex; }
+
+    .rule-note-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .word-display-area {
+      min-height: 136px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+      border: 2.5px solid #6366f1;
+      border-radius: 16px;
+      padding: 18px 14px;
+      margin-bottom: 14px;
+    }
+
+    .main-word-text {
+      font-size: clamp(2.4rem, 7vw, 3.8rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #1e1b4b;
+      line-height: 1.2;
+      word-break: break-all;
+    }
+
+    .sub-word-badges {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .raw-badge {
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .card-breakdown-badge {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #a5b4fc;
+      color: #3730a3;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .choice-buttons {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .choice-btn {
+      padding: 15px 12px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      border-radius: 14px;
+      border-width: 3px;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .choice-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    .history-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .history-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    .json-panel {
+      background: var(--surface-sub);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .json-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .json-paste-box {
+      margin-top: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .json-paste-box.open { display: flex; }
+
+    textarea {
+      width: 100%;
+      min-height: 88px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      padding: 8px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      resize: vertical;
+      background: #ffffff;
+      color: var(--text);
+    }
+
     #toast-container {
       position: fixed;
-      bottom: 18px;
-      right: 18px;
+      bottom: 16px;
+      right: 16px;
       z-index: 50;
       display: flex;
       flex-direction: column;
@@ -875,401 +965,15 @@
     .toast {
       background: #1e293b;
       color: #ffffff;
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-radius: 10px;
       font-size: 0.84rem;
       font-weight: 700;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
       border-left: 5px solid #38bdf8;
-      animation: fadeIn 0.15s ease;
     }
 
     .toast.error { border-left-color: #f43f5e; }
     .toast.success { border-left-color: #10b981; }
-
-    /* ==========================================
-       CPU対戦モード専用スタイル
-       ========================================== */
-    .battle-arena {
-      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-      color: #f8fafc;
-      border: 3px solid var(--border-strong);
-      border-radius: 18px;
-      padding: 16px;
-      box-shadow: 0 6px 0 var(--border-strong);
-      margin-bottom: 16px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    #battle-fx-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 25;
-    }
-
-    .fx-line-anim {
-      stroke-dasharray: 12 6;
-      animation: dashFlow 0.7s linear infinite;
-    }
-
-    @keyframes dashFlow {
-      to { stroke-dashoffset: -36; }
-    }
-
-    .cpu-banner {
-      background: linear-gradient(90deg, #1e1b4b, #312e81, #1e1b4b);
-      border: 2px solid #fbbf24;
-      color: #fef08a;
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-      font-weight: 900;
-      font-size: 0.95rem;
-      text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    }
-
-    .battle-card.fx-source {
-      box-shadow: 0 0 0 4px #38bdf8, 0 0 18px #38bdf8 !important;
-      border-color: #38bdf8 !important;
-      transform: scale(1.04);
-      z-index: 5;
-    }
-
-    .battle-card.fx-target {
-      box-shadow: 0 0 0 4px #f43f5e, 0 0 18px #f43f5e !important;
-      border-color: #f43f5e !important;
-      animation: shakeTarget 0.35s ease;
-      z-index: 5;
-    }
-
-    .battle-card.fx-defeated::after {
-      content: "撃破 / 破壊！";
-      position: absolute;
-      inset: 0;
-      background: rgba(225, 29, 72, 0.85);
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 0.82rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 10px;
-      letter-spacing: 0.05em;
-    }
-
-    .card-zoom-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.72);
-      z-index: 60;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .card-zoom-overlay.open {
-      display: flex;
-    }
-
-    .card-zoom-modal {
-      background: #ffffff;
-      color: #0f172a;
-      border: 4px solid #1e1b4b;
-      border-radius: 20px;
-      max-width: 380px;
-      width: 100%;
-      padding: 20px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-      animation: fadeIn 0.14s ease;
-    }
-
-    @keyframes shakeTarget {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
-
-    /* デッキ構築用カードカタログ */
-    .catalog-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .catalog-card {
-      background: #ffffff;
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-      transition: border-color 0.15s ease, transform 0.1s ease;
-    }
-
-    .catalog-card:hover {
-      border-color: var(--primary);
-    }
-
-    .catalog-card.in-deck {
-      background: #f5f3ff;
-      border-color: #8b5cf6;
-    }
-
-    .catalog-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .catalog-char {
-      background: #1e1b4b;
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 0.95rem;
-      padding: 3px 9px;
-      border-radius: 8px;
-    }
-
-    .catalog-skill {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      line-height: 1.35;
-      background: var(--surface-sub);
-      padding: 5px 7px;
-      border-radius: 7px;
-    }
-
-    .battle-topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
-    }
-
-    .phase-stepper {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .phase-step {
-      font-size: 0.76rem;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      color: #94a3b8;
-      border: 1.5px solid rgba(148, 163, 184, 0.3);
-    }
-
-    .phase-step.active {
-      background: #f59e0b;
-      color: #0f172a;
-      border-color: #fef08a;
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
-    }
-
-    .phase-step.skipped {
-      text-decoration: line-through;
-      opacity: 0.5;
-    }
-
-    .zone-box {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1.5px solid rgba(148, 163, 184, 0.25);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-
-    .zone-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-size: 0.84rem;
-      font-weight: 800;
-    }
-
-    .field-slots {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    @media (max-width: 820px) {
-      .field-slots {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 480px) {
-      .field-slots {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    .battle-card {
-      background: #ffffff;
-      color: #0f172a;
-      border: 2.5px solid #334155;
-      border-radius: 12px;
-      padding: 7px 6px;
-      text-align: center;
-      position: relative;
-      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
-      user-select: none;
-    }
-
-    .battle-card.selectable {
-      cursor: pointer;
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.4);
-    }
-
-    .battle-card.selectable:hover {
-      transform: translateY(-2px);
-    }
-
-    .battle-card.selected {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      box-shadow: 0 0 0 3px #f59e0b;
-      transform: translateY(-3px);
-    }
-
-    .battle-card.can-attack {
-      border-color: #f43f5e;
-      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.45);
-    }
-
-    .battle-card-char {
-      font-size: 1.55rem;
-      font-weight: 900;
-      line-height: 1.15;
-    }
-
-    .battle-card-name {
-      font-size: 0.68rem;
-      font-weight: 800;
-      color: #334155;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin: 2px 0;
-    }
-
-    .battle-card-stats {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.68rem;
-      font-weight: 900;
-      background: #f1f5f9;
-      padding: 2px 5px;
-      border-radius: 6px;
-      margin-top: 3px;
-    }
-
-    .stat-atk { color: #e11d48; }
-    .stat-hp { color: #0284c7; }
-
-    .battle-card-skill {
-      font-size: 0.62rem;
-      color: #475569;
-      margin-top: 3px;
-      line-height: 1.25;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .empty-slot {
-      border: 2px dashed rgba(148, 163, 184, 0.3);
-      border-radius: 12px;
-      min-height: 92px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72rem;
-      color: rgba(148, 163, 184, 0.55);
-      font-weight: 700;
-    }
-
-    .action-console {
-      background: #ffffff;
-      color: #0f172a;
-      border: 2.5px solid #6366f1;
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-
-    .word-builder-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 58px;
-      background: #eef2ff;
-      border: 2px dashed #818cf8;
-      border-radius: 12px;
-      padding: 10px;
-      margin: 10px 0;
-    }
-
-    .word-tile {
-      background: #4f46e5;
-      color: #ffffff;
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-weight: 900;
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      cursor: pointer;
-      border: 2px solid #1e1b4b;
-    }
-
-    .battle-log-box {
-      max-height: 180px;
-      overflow-y: auto;
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 0.8rem;
-      line-height: 1.55;
-    }
-
-    .log-entry {
-      padding: 3px 0;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
   </style>
 </head>
 <body>
@@ -1287,153 +991,17 @@
   </header>
 
   <div class="container">
-    <!-- 画面切り替えタブ -->
+    <!-- 画面切り替えタブ（CPU対戦メイン・出題はおまけ） -->
     <div class="tabs">
-      <button type="button" class="tab-btn active" id="tab-play">▶ ことば登録（辞書作成）</button>
-      <button type="button" class="tab-btn" id="tab-battle">⚔ CPU対戦（公式フェイズ戦）</button>
-      <button type="button" class="tab-btn" id="tab-deck">🛠 デッキ＆新カードJSON管理（<span id="tab-deck-count">25</span>/25枚）</button>
+      <button type="button" class="tab-btn active" id="tab-battle">⚔ CPU対戦（メイン）</button>
+      <button type="button" class="tab-btn" id="tab-deck">🛠 デッキ＆カード管理（<span id="tab-deck-count">25</span>/25枚）</button>
+      <button type="button" class="tab-btn" id="tab-play">📖 ことば辞書・出題（おまけ）</button>
     </div>
 
     <!-- ==========================================
-         1. ことば登録画面（デッキ全体・五十音全体・指定ひらがな対応）
+         1. CPU対戦モード（メイン画面）
          ========================================== -->
-    <section id="panel-play" class="panel active">
-      <div class="judge-stage">
-        <div class="judge-meta">
-          <span>出題元:
-            <select id="pool-source-select" style="padding:3px 7px; font-size:0.8rem; border-color:#6366f1;">
-              <option value="deck" selected>デッキ全体 (25枚)</option>
-              <option value="all_seion">五十音すべて（清音46文字）</option>
-              <option value="all_kana">五十音＋濁音・半濁音・小文字（全83文字）</option>
-              <option value="custom_kana">指定したひらがなから登録</option>
-            </select>
-          </span>
-          <span>｜</span>
-          <span class="status-pill status-ok" id="play-deck-status" style="padding:2px 10px; font-size:0.78rem;">デッキ25枚 OK</span>
-          <span>｜</span>
-          <span>文字数順:
-            <select id="length-mode-select" style="padding:3px 7px; font-size:0.78rem;">
-              <option value="priority2to4" selected>2〜4文字優先</option>
-              <option value="sequential2to10">2→3→4…10文字順</option>
-              <option value="only2to4">2〜4文字のみ</option>
-              <option value="uniform1to6">1〜6文字均等</option>
-            </select>
-          </span>
-          <span>｜</span>
-          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:#3730a3;">
-            <input type="checkbox" id="chk-auto-advance-pool" checked style="width:14px; height:14px;" />
-            <span>完了後に他のひらがなへ自動移行</span>
-          </label>
-          <span>｜</span>
-          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:#047857;" title="先頭の「ん・拗音・長音・促音」および「拗音+長音」「拗音+拗音」「長音+長音」の並びを出題から除外します">
-            <input type="checkbox" id="chk-phonetic-filter" checked style="width:14px; height:14px;" />
-            <span>不自然な並びを自動除外</span>
-          </label>
-          <span>｜</span>
-          <span>キー操作: [←] ない / [→] ある</span>
-        </div>
-
-        <!-- 指定ひらがな入力バー -->
-        <div class="custom-kana-bar" id="custom-kana-bar">
-          <label for="input-custom-kana-pool" style="font-size:0.82rem; font-weight:800; color:#1e1b4b;">出題するひらがな:</label>
-          <input type="text" id="input-custom-kana-pool" value="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん" style="min-width:260px; flex:1; max-width:520px;" placeholder="例: かきくけこさしすせそん" />
-          <button type="button" class="btn-sm btn-primary" id="btn-apply-custom-kana">この文字で出題</button>
-        </div>
-
-        <!-- 文字登録達成ゲージ（デッキ内 → 五十音 → 全ひらがな移行進捗） -->
-        <div class="pool-progress-box" id="pool-progress-box">
-          <div class="pool-stage-flow" id="pool-stage-flow"></div>
-          <div class="progress-header-row">
-            <span id="pool-progress-title" style="color:#1e1b4b;">📊 文字登録達成度: 計算中...</span>
-            <span id="pool-progress-detail" style="color:#4f46e5;">0 / 0 パターン（0.0%）</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="pool-progress-fill"></div>
-          </div>
-        </div>
-
-        <!-- 2〜10ステップ進捗バッジ -->
-        <div class="step-progress-bar" id="step-progress-bar"></div>
-
-        <div class="word-display-area">
-          <div class="main-word-text" id="main-word-text">---</div>
-          <div class="sub-word-badges" id="sub-word-badges"></div>
-        </div>
-
-        <div class="choice-buttons">
-          <button type="button" class="choice-btn btn-danger" id="btn-judge-no">
-            <span>✕ ない（不成立）</span>
-            <span class="choice-sub">次へ進む [←キー]</span>
-          </button>
-          <button type="button" class="choice-btn btn-success" id="btn-judge-yes">
-            <span>〇 ある（成立！）</span>
-            <span class="choice-sub">ことば成立で自動保存 [→キー]</span>
-          </button>
-        </div>
-
-        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;">
-          <button type="button" class="btn-sm btn-neutral" id="btn-reroll-word">↻ スキップして別の組み合わせへ（重複除外）</button>
-        </div>
-      </div>
-
-      <!-- 判定統計＆履歴 -->
-      <div class="box">
-        <div class="box-header">
-          <div class="box-title">📊 判定統計＆履歴（自動保存・1件編集・JSON共有対応）</div>
-          <button type="button" class="btn-sm btn-neutral" id="btn-clear-history">履歴を全消去</button>
-        </div>
-
-        <!-- JSONエクスポート＆追記マージバー -->
-        <div class="json-panel">
-          <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 8px;">
-            💾 オールインワンJSON保存・共有（ことば履歴・マイデッキ・新カードマスターをまとめて保存＆他者のJSONと追記マージできます）
-          </div>
-          <div class="json-btn-row">
-            <button type="button" class="btn-sm btn-primary" id="btn-export-json">⬇ 全データJSON保存</button>
-            <button type="button" class="btn-sm btn-neutral" id="btn-copy-json">📋 JSONコピー</button>
-            <label class="btn-sm btn-success" style="cursor: pointer; border: 2px solid var(--border-strong); border-radius: 10px; font-weight: 700; box-shadow: 0 2px 0 var(--border-strong); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.82rem;">
-              <span>📂 JSON読込（追記マージ）</span>
-              <input type="file" id="input-import-json-file" accept=".json,application/json" style="display: none;" />
-            </label>
-            <button type="button" class="btn-sm btn-neutral" id="btn-toggle-paste-json">✍ テキスト貼付で読込</button>
-          </div>
-
-          <div class="json-paste-box" id="json-paste-box">
-            <textarea id="textarea-import-json" placeholder='ここにJSONデータを貼り付けて「追記マージを実行」を押してください...'></textarea>
-            <div style="display: flex; gap: 8px; justify-content: flex-end;">
-              <button type="button" class="btn-sm btn-neutral" id="btn-cancel-paste-json">閉じる</button>
-              <button type="button" class="btn-sm btn-success" id="btn-exec-paste-json">＋ 追記マージを実行</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-label">総判定数（ユニーク）</div>
-            <div class="stat-value" id="stat-total">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">ある（成立）</div>
-            <div class="stat-value" id="stat-yes" style="color: var(--success);">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">成立率</div>
-            <div class="stat-value" id="stat-rate" style="color: var(--primary);">0%</div>
-          </div>
-        </div>
-
-        <div class="history-list" id="history-list">
-          <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;">
-            まだ判定履歴がありません。上の「ある」「ない」ボタンで判定してください。
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==========================================
-         2. CPU対戦モード（公式ルール準拠）
-         ========================================== -->
-    <section id="panel-battle" class="panel">
+    <section id="panel-battle" class="panel active">
       <div class="box">
         <div class="box-header">
           <div class="box-title">⚔ CPU対戦セットアップ（勝利条件：コール時に場7体以上 ／ ドロー時に山札0枚 ／ 降参）</div>
@@ -1465,7 +1033,7 @@
           </div>
         </div>
         <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">
-          ※ あなたのデッキは現在セット中の「<strong id="battle-player-deck-label">い軸ましろ</strong>（<span id="battle-player-deck-count">25</span>枚）」を使用します。二択判定で「〇 ある」にしたことばもCPU戦の辞書に自動反映されます。
+          ※ あなたのデッキは「<strong id="battle-player-deck-label">い軸ましろ</strong>（<span id="battle-player-deck-count">25</span>枚）」を使用します。小書き母音は「ぁ/ァ＝ふち、ぃ/ィ＝ふて、ぅ/ゥ＝ヴ、ぇ/ェ＝ふち、ぉ/ォ＝ふ」の直後のみ有効です。
         </div>
       </div>
 
@@ -1497,7 +1065,7 @@
         <div class="zone-box">
           <div class="zone-header">
             <span>🤖 CPUの場（<strong id="cpu-field-count" style="color:#f59e0b;">0</strong> / 7体）</span>
-            <span style="font-size:0.75rem; color:#94a3b8;" id="cpu-field-hint">コールフェイズ中に7体以上で勝利</span>
+            <span style="font-size:0.75rem; color:#94a3b8;">コールフェイズ中に7体以上で勝利</span>
           </div>
           <div class="field-slots" id="cpu-field-slots"></div>
         </div>
@@ -1538,10 +1106,9 @@
     </div>
 
     <!-- ==========================================
-         3. デッキ構築＆新カードJSON管理画面
+         2. デッキ構築＆新カードJSON管理画面
          ========================================== -->
     <section id="panel-deck" class="panel">
-      <!-- マイデッキ保存・読込・JSON入出力パネル -->
       <div class="box">
         <div class="box-header">
           <div class="box-title">💾 デッキ＆新カードパック JSON保存・呼び出し</div>
@@ -1562,7 +1129,7 @@
         </div>
 
         <div class="json-paste-box" id="cards-paste-box" style="margin-bottom:10px;">
-          <textarea id="textarea-import-cards" placeholder='新カードJSON（または {"カード名": {"chars":["う","ぅ"], "atk":300, "hp":300, "skillCode":"none"}} ）を貼り付けてください...'></textarea>
+          <textarea id="textarea-import-cards" placeholder='新カードJSONを貼り付けてください...'></textarea>
           <div style="display: flex; gap: 8px; justify-content: flex-end;">
             <button type="button" class="btn-sm btn-neutral" id="btn-cancel-paste-cards">閉じる</button>
             <button type="button" class="btn-sm btn-success" id="btn-exec-paste-cards">＋ 新カードJSONを追加読込</button>
@@ -1579,11 +1146,10 @@
         </div>
       </div>
 
-      <!-- 新カードマスター作成フォーム（HTML編集不要・JSON化対応） -->
       <div class="box">
         <div class="box-header">
-          <div class="box-title">✨ 新カード登録（HTML編集不要・カタログ追加＆JSON保存対応）</div>
-          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">登録したカードは下のカタログに追加され、CPU対戦でも使えます</span>
+          <div class="box-title">✨ 新カード登録（カタログ追加＆JSON保存対応）</div>
+          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">やゆよ以外の小文字（ぁぃぅぇぉ）は原則不要・長音は「ー」を使用</span>
         </div>
 
         <div class="new-card-grid">
@@ -1593,7 +1159,7 @@
           </div>
           <div class="form-field">
             <label for="input-card-chars">使用文字（「/」区切り）</label>
-            <input type="text" id="input-card-chars" placeholder="例: う/ぅ または は/ば/ぱ" />
+            <input type="text" id="input-card-chars" placeholder="例: う または は/ば/ぱ" />
           </div>
           <div class="form-field">
             <label for="input-card-atk">ATK（攻撃力）</label>
@@ -1605,7 +1171,7 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:10px; margin-top:10px;" class="new-card-skill-row">
+        <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:10px; margin-top:10px;">
           <div class="form-field">
             <label for="input-card-skill-code">すごわざ効果タイプ（CPU対戦連動）</label>
             <select id="input-card-skill-code">
@@ -1651,13 +1217,13 @@
           </div>
         </div>
 
-        <!-- 初手4枚からの2・3・4文字成立確率表示 -->
+        <!-- 初手4枚からの2・3・4文字成立確率表示（高速多項係数計算） -->
         <div class="prob-panel">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px;">
             <div style="font-size:0.86rem; font-weight:900; color:#1e1b4b;">
-              🎲 初手4枚ドロー時の「ことば」成立確率（全組み合わせ厳密計算）
+              🎲 初手4枚ドロー時の「ことば」成立確率（厳密計算）
             </div>
-            <span style="font-size:0.74rem; font-weight:700; color:#4338ca;" id="prob-dict-info">参照辞書: 0語（登録済みことば含む）</span>
+            <span style="font-size:0.74rem; font-weight:700; color:#4338ca;" id="prob-dict-info">参照辞書: 0語</span>
           </div>
           <div class="prob-grid">
             <div class="prob-card">
@@ -1679,18 +1245,16 @@
           </div>
         </div>
 
-        <!-- ワンクリック追加：全コトダマンカタログ（初期18種＋JSON追加カード） -->
-        <div style="background: var(--surface-sub); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 16px;">
+        <div style="background: var(--surface-sub); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
             <div style="font-size: 0.9rem; font-weight: 800;">🃏 コトダマン一覧からワンクリック追加（全<span id="catalog-total-count">18</span>種）</div>
-            <div style="display:flex; gap:6px; align-items:center;">
+            <div>
               <input type="text" id="catalog-filter-input" placeholder="文字や名前で絞り込み..." style="font-size:0.8rem; padding:4px 8px;" />
             </div>
           </div>
           <div class="catalog-grid" id="deck-catalog-grid"></div>
         </div>
 
-        <!-- デッキリストテーブル -->
         <div class="deck-table-wrapper">
           <table>
             <thead>
@@ -1707,6 +1271,116 @@
         </div>
       </div>
     </section>
+
+    <!-- ==========================================
+         3. おまけ：ことば登録（4文字優先・「ある」のみ）
+         ========================================== -->
+    <section id="panel-play" class="panel">
+      <div class="judge-stage">
+        <div class="judge-meta">
+          <span>出題元:
+            <select id="pool-source-select" style="padding:3px 7px; font-size:0.8rem; border-color:#6366f1;">
+              <option value="deck" selected>デッキ全体 (25枚)</option>
+              <option value="all_seion">五十音すべて（清音46文字）</option>
+              <option value="all_kana">五十音＋濁音・半濁音・ゃゅょっー（全79文字）</option>
+              <option value="custom_kana">指定したひらがなから出題</option>
+            </select>
+          </span>
+          <span>｜</span>
+          <span>文字数順:
+            <select id="length-mode-select" style="padding:3px 7px; font-size:0.8rem; border-color:#4f46e5;">
+              <option value="priority4" selected>4文字優先（おすすめ）</option>
+              <option value="only4">4文字のみ</option>
+              <option value="priority3to4">3〜4文字優先</option>
+              <option value="uniform2to4">2〜4文字均等</option>
+            </select>
+          </span>
+          <span>｜</span>
+          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:#047857;">
+            <input type="checkbox" id="chk-phonetic-filter" checked style="width:14px; height:14px;" />
+            <span>不自然な並びを自動除外</span>
+          </label>
+          <span>｜</span>
+          <span>キー操作: [→] ある登録 / [←] スキップ</span>
+        </div>
+
+        <div class="custom-kana-bar" id="custom-kana-bar">
+          <label for="input-custom-kana-pool" style="font-size:0.82rem; font-weight:800; color:#1e1b4b;">出題するひらがな:</label>
+          <input type="text" id="input-custom-kana-pool" value="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんー" style="min-width:260px; flex:1; max-width:520px;" />
+          <button type="button" class="btn-sm btn-primary" id="btn-apply-custom-kana">この文字で出題</button>
+        </div>
+
+        <div class="rule-note-box">
+          ※ おまけ辞書モード（登録済み: <strong id="stat-yes" style="color:var(--success);">0</strong>語 ＋ 初期辞書 <strong id="stat-base-dict">0</strong>語）｜
+          長音は「ー」のみ使用（ぁ/ァはふち、ぃ/ィはふて、ぅ/ゥはヴ、ぇ/ェはふち、ぉ/ォはふの後のみ有効）
+        </div>
+
+        <div class="word-display-area">
+          <div class="main-word-text" id="main-word-text">---</div>
+          <div class="sub-word-badges" id="sub-word-badges"></div>
+        </div>
+
+        <div class="choice-buttons">
+          <button type="button" class="choice-btn btn-success" id="btn-judge-yes">
+            <span>〇 ある（ことば登録！）</span>
+            <span class="choice-sub">CPU対戦辞書に即反映 [→キー]</span>
+          </button>
+          <button type="button" class="choice-btn btn-neutral" id="btn-reroll-word">
+            <span>↻ スキップ（次へ）</span>
+            <span class="choice-sub">登録せずに次の候補へ [←キー]</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 登録済みことば辞書＆JSON共有 -->
+      <div class="box">
+        <div class="box-header">
+          <div class="box-title">📚 登録済み「ある」ことば辞書（CPU対戦に自動連動）</div>
+          <button type="button" class="btn-sm btn-neutral" id="btn-clear-history">登録ことばを全消去</button>
+        </div>
+
+        <!-- 手入力で直接「ある」ことばを追加 -->
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <input type="text" id="input-direct-word" placeholder="直接登録したいことば（例: ましろ、ゆうき、うーい）" style="flex:1; min-width:220px;" />
+          <button type="button" class="btn-sm btn-success" id="btn-add-direct-word">＋ 辞書に直接追加</button>
+        </div>
+
+        <!-- JSONエクスポート＆追記マージバー -->
+        <div class="json-panel">
+          <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 8px;">
+            💾 オールインワンJSON保存・共有（ことば辞書・マイデッキ・新カードマスターをまとめて保存＆追記マージ）
+          </div>
+          <div class="json-btn-row">
+            <button type="button" class="btn-sm btn-primary" id="btn-export-json">⬇ 全データJSON保存</button>
+            <button type="button" class="btn-sm btn-neutral" id="btn-copy-json">📋 JSONコピー</button>
+            <label class="btn-sm btn-success" style="cursor: pointer; border: 2px solid var(--border-strong); border-radius: 10px; font-weight: 700; box-shadow: 0 2px 0 var(--border-strong); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.82rem;">
+              <span>📂 JSON読込（追記マージ）</span>
+              <input type="file" id="input-import-json-file" accept=".json,application/json" style="display: none;" />
+            </label>
+            <button type="button" class="btn-sm btn-neutral" id="btn-toggle-paste-json">✍ テキスト貼付で読込</button>
+          </div>
+
+          <div class="json-paste-box" id="json-paste-box">
+            <textarea id="textarea-import-json" placeholder='ここにJSONデータを貼り付けて「追記マージを実行」を押してください...'></textarea>
+            <div style="display: flex; gap: 8px; justify-content: flex-end;">
+              <button type="button" class="btn-sm btn-neutral" id="btn-cancel-paste-json">閉じる</button>
+              <button type="button" class="btn-sm btn-success" id="btn-exec-paste-json">＋ 追記マージを実行</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="input-history-search" placeholder="登録済みことばを検索..." style="flex:1; min-width:200px; font-size:0.82rem;" />
+          <span style="font-size:0.76rem; color:var(--text-muted); font-weight:700;" id="history-display-note">最新50件を表示</span>
+        </div>
+
+        <div class="history-list" id="history-list">
+          <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;">
+            まだ追加登録されたことばはありません。
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <div id="toast-container"></div>
@@ -1715,12 +1389,12 @@
     (function () {
       "use strict";
 
-      const STORAGE_KEY = "kotodaman_sim_state_v2";
+      const STORAGE_KEY = "kotodaman_sim_state_v3";
 
       const SKILL_CODE_DEFAULT_TEXT = {
         none: "このコトダマンは能力を持たない",
-        destroy_opp_field: "【すごわざ】このコトダマンを捨て札に置く。その後、相手の場からコトダマンを1体選び、捨て札に置く。",
-        revive_self_discard: "【すごわざ】このコトダマンを捨て札に置く。その後、自分の捨て札からコトダマンを1体選び、場に出す。",
+        destroy_opp_field: "【すごわざ】このコトダマンを捨て札に置き、相手の場からコトダマンを1体選び、捨て札に置く。",
+        revive_self_discard: "【すごわざ】このコトダマンを捨て札に置き、自分の捨て札からコトダマンを1体選び、場に出す。",
         tutor_grave_field: "【すごわざ】このターン出した他のコトダマンを1体選び、捨て札に置く。その後、自分の捨て札からコトダマンを1体選び、場に出す。",
         salvage_hand: "【すごわざ】自分の捨て札からコトダマンを1体選び、手札に加える。",
         opp_grave_bottom: "【すごわざ】相手の捨て札からコトダマンを1体選び、山札の下に置く。",
@@ -1742,18 +1416,18 @@
         "わ", "を", "ん"
       ];
 
+      // やゆよ以外の小書き母音（ぁぃぅぇぉ）はなくし、伸ばし棒（ー）のみ追加
       const ALL_KANA = SEION_KANA.concat([
         "が", "ぎ", "ぐ", "げ", "ご",
         "ざ", "じ", "ず", "ぜ", "ぞ",
         "だ", "ぢ", "づ", "で", "ど",
         "ば", "び", "ぶ", "べ", "ぼ",
         "ぱ", "ぴ", "ぷ", "ぺ", "ぽ",
-        "ぁ", "ぃ", "ぅ", "ぇ", "ぉ",
-        "っ", "ゃ", "ゅ", "ょ"
+        "っ", "ゃ", "ゅ", "ょ", "ー"
       ]);
 
       // ==========================================
-      // 1. 初期カードマスター定義（＋動的追加カード対応）
+      // 1. 初期カードマスター定義
       // ==========================================
       const BASE_CARD_MASTER = {
         "イイネピカ": { chars: ["い"], unlimited: true, atk: 200, hp: 300, skillCode: "none", skillText: "※このカードはデッキに何枚入れてもよい。" },
@@ -1776,7 +1450,7 @@
         "ユーキ": { chars: ["ゆ", "ゅ"], unlimited: false, atk: 200, hp: 400, skillCode: "buff_self_200", skillText: "【すごわざ】ターン終了時まで、このコトダマンのATKを200増やす。" }
       };
 
-      let customCardMaster = {}; // JSONやUIから追加された新カード
+      let customCardMaster = {};
 
       function getAllCardMaster() {
         return Object.assign({}, BASE_CARD_MASTER, customCardMaster);
@@ -1839,18 +1513,18 @@
       };
 
       const TARGET_DECK_SIZE = 25;
-      const STEP_SEQUENCE = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 
       // ==========================================
-      // 2. アプリケーション状態管理＆ブラウザ自動保存
+      // 2. 状態管理＆ローカルストレージ
       // ==========================================
       let currentDeckName = "い軸ましろ";
       let deckEntries = [];
       let savedDecks = [];
       let currentWord = [];
-      let history = [];
+      let history = []; // 「〇 ある」登録済みワードのみ保持
       let skippedWords = new Set();
-      let currentActiveLength = 2;
+      let cachedProbKey = "";
+      let cachedProbResult = null;
 
       function generateUniqueId() {
         return "rec_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
@@ -1858,26 +1532,24 @@
 
       function saveAppStateToStorage() {
         try {
-          const payload = {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
             currentDeckName: currentDeckName,
             deckEntries: deckEntries,
             savedDecks: savedDecks,
             customCardMaster: customCardMaster,
             history: history
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        } catch (e) {
-          // ストレージ制限時などは無視
-        }
+          }));
+        } catch (e) {}
       }
 
       function loadAppStateFromStorage() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("kotodaman_sim_state_v1");
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("kotodaman_sim_state_v2") || localStorage.getItem("kotodaman_sim_state_v1");
           if (!raw) return false;
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.history)) {
-            history = parsed.history;
+            // 「ある（isYes: true）」のみ残す
+            history = parsed.history.filter(function (r) { return r && r.isYes !== false && typeof r.word === "string"; });
           }
           if (parsed && Array.isArray(parsed.savedDecks)) {
             savedDecks = parsed.savedDecks;
@@ -1890,9 +1562,7 @@
             deckEntries = parsed.deckEntries;
             return true;
           }
-        } catch (e) {
-          // 破損時は初期状態へフォールバック
-        }
+        } catch (e) {}
         return false;
       }
 
@@ -1904,10 +1574,8 @@
         el.textContent = message;
         container.appendChild(el);
         setTimeout(function () {
-          if (el.parentNode) {
-            el.parentNode.removeChild(el);
-          }
-        }, 3000);
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 2800);
       }
 
       function shuffle(array) {
@@ -1926,11 +1594,11 @@
       }
 
       function getVowel(ch) {
-        const mapA = "あぁかがさざただなはばぱまやゃらわ";
-        const mapI = "いぃきぎしじちぢにひびぴみり";
-        const mapU = "うぅくぐすずつづっぬふぶぷむゆゅる";
-        const mapE = "えぇけげせぜてでねへべぺめれ";
-        const mapO = "おぉこごそぞとどのほぼぽもよょろを";
+        const mapA = "あぁかがさざただなはばぱまやゃらわアカガサザタダナハバパマヤャラワ";
+        const mapI = "いぃきぎしじちぢにひびぴみりイィキギシジチヂニヒビピミリ";
+        const mapU = "うぅくぐすずつづっぬふぶぷむゆゅるウゥクグスズツヅッヌフブプムユュル";
+        const mapE = "えぇけげせぜてでねへべぺめれエェケゲセゼテデネヘベペメレ";
+        const mapO = "おぉこごそぞとどのほぼぽもよょろをオォコゴソゾトドノホボポモヨョロヲ";
 
         if (mapA.indexOf(ch) !== -1) return "a";
         if (mapI.indexOf(ch) !== -1) return "i";
@@ -1940,6 +1608,7 @@
         return null;
       }
 
+      // 母音連続を伸ばし棒（ー）に変換
       function buildChoonReading(chars) {
         if (!chars || chars.length < 2) return null;
         const vowels = { "あ": "a", "い": "i", "う": "u", "え": "e", "お": "o" };
@@ -1960,36 +1629,66 @@
         return converted ? result.join("") : null;
       }
 
-      // 先頭禁止（ん・拗音・長音・促音）および禁止連続（拗音+長音 / 拗音+拗音 / 長音+長音）の判定
+      // 小書き母音の直前文字チェック
+      // ァ/ぁはフチ、ゥ/ぅはヴのあと、ィ/ぃはフテのあと、ぇ/ェはフチ、ォ/ぉはフの後のみ有効
+      function isValidSmallVowelPlacement(prevChar, smallVowel) {
+        if (!prevChar) return false;
+        if (smallVowel === "ぁ" || smallVowel === "ァ") {
+          return "ふちフチ".indexOf(prevChar) !== -1;
+        }
+        if (smallVowel === "ぃ" || smallVowel === "ィ") {
+          return "ふてフテ".indexOf(prevChar) !== -1;
+        }
+        if (smallVowel === "ぅ" || smallVowel === "ゥ") {
+          return "ヴゔ".indexOf(prevChar) !== -1;
+        }
+        if (smallVowel === "ぇ" || smallVowel === "ェ") {
+          return "ふちフチ".indexOf(prevChar) !== -1;
+        }
+        if (smallVowel === "ぉ" || smallVowel === "ォ") {
+          return "ふフ".indexOf(prevChar) !== -1;
+        }
+        return true;
+      }
+
+      // 不自然な並び＆小書き母音位置制限の判定
       function isInvalidKanaSequence(rawChars, displayWord) {
-        const YOON_CHARS = "ゃゅょぁぃぅぇぉ";
-        const CHOON_CHARS = "ー";
-        const INVALID_HEAD_CHARS = "んゃゅょぁぃぅぇぉーっ";
+        const SMALL_VOWELS = "ぁぃぅぇぉァィゥェォ";
+        const YOON_Y = "ゃゅょャュョ";
+        const YOON_HEAD_OK = "きしちにひみりぎじぢびぴキシチニヒミリギジヂビピ";
+        const INVALID_HEAD = "んンゃゅょャュョぁぃぅぇぉァィゥェォーっッ";
 
-        const checkChars = function (arr) {
+        const checkArr = function (arr) {
           if (!arr || arr.length === 0) return true;
-          // 1. 最初に「ん、拗音、長音、促音」が出た場合は除外
-          if (INVALID_HEAD_CHARS.indexOf(arr[0]) !== -1) {
-            return true;
-          }
-          // 2. 「拗音と長音」「拗音と拗音」「長音と長音」の並びを除外
-          for (let i = 0; i < arr.length - 1; i++) {
-            const prev = arr[i];
-            const curr = arr[i + 1];
-            const prevIsYoon = YOON_CHARS.indexOf(prev) !== -1;
-            const currIsYoon = YOON_CHARS.indexOf(curr) !== -1;
-            const prevIsChoon = CHOON_CHARS.indexOf(prev) !== -1;
-            const currIsChoon = CHOON_CHARS.indexOf(curr) !== -1;
+          if (INVALID_HEAD.indexOf(arr[0]) !== -1) return true;
 
-            if (prevIsYoon && currIsChoon) return true; // 拗音と長音
-            if (prevIsYoon && currIsYoon) return true;  // 拗音と拗音
-            if (prevIsChoon && currIsChoon) return true; // 長音と長音
+          for (let i = 1; i < arr.length; i++) {
+            const prev = arr[i - 1];
+            const curr = arr[i];
+
+            // 小書き母音（ぁぃぅぇぉ / ァィゥェォ）は指定直前文字のみ許可
+            if (SMALL_VOWELS.indexOf(curr) !== -1) {
+              if (!isValidSmallVowelPlacement(prev, curr)) return true;
+            }
+
+            // 拗音（ゃゅょ）はい段の後ろのみ許可
+            if (YOON_Y.indexOf(curr) !== -1) {
+              if (YOON_HEAD_OK.indexOf(prev) === -1) return true;
+            }
+
+            // 拗音/小書き母音＋長音、拗音＋拗音、長音＋長音、促音＋長音などを除外
+            const prevSmall = (YOON_Y + SMALL_VOWELS).indexOf(prev) !== -1;
+            const currSmall = (YOON_Y + SMALL_VOWELS).indexOf(curr) !== -1;
+            if (prevSmall && curr === "ー") return true;
+            if (prevSmall && currSmall) return true;
+            if (prev === "ー" && curr === "ー") return true;
+            if ((prev === "っ" || prev === "ッ") && curr === "ー") return true;
           }
           return false;
         };
 
-        if (checkChars(rawChars)) return true;
-        if (displayWord && checkChars(displayWord.split(""))) return true;
+        if (checkArr(rawChars)) return true;
+        if (displayWord && checkArr(displayWord.split(""))) return true;
         return false;
       }
 
@@ -2002,7 +1701,7 @@
       }
 
       // ==========================================
-      // 3. デッキ構築＆新カードJSONマスター管理ロジック
+      // 3. デッキ構築＆新カードJSON管理ロジック
       // ==========================================
       function getTotalDeckCount() {
         return deckEntries.reduce(function (sum, item) {
@@ -2038,7 +1737,6 @@
             unlimited: entry.unlimited
           };
         });
-        currentActiveLength = 2;
         saveAppStateToStorage();
         renderDeckUI();
         generateRandomWord();
@@ -2098,7 +1796,6 @@
             unlimited: Boolean(e.unlimited)
           };
         });
-        currentActiveLength = 2;
         saveAppStateToStorage();
         renderDeckUI();
         generateRandomWord();
@@ -2136,7 +1833,7 @@
       function exportDeckJsonFile() {
         const payload = {
           app: "kotodaman_deck",
-          version: 2,
+          version: 3,
           exportedAt: new Date().toISOString(),
           deckName: currentDeckName,
           entries: deckEntries,
@@ -2174,7 +1871,6 @@
               unlimited: Boolean(e.unlimited)
             };
           });
-          currentActiveLength = 2;
           saveAppStateToStorage();
           renderDeckUI();
           generateRandomWord();
@@ -2184,7 +1880,6 @@
         }
       }
 
-      // 新カードマスター単体JSONエクスポート・追記インポート
       function exportCustomCardsJsonFile() {
         const payload = {
           app: "kotodaman_card_pack",
@@ -2270,12 +1965,7 @@
       function parseCharsInput(raw) {
         const cleaned = raw.trim().replace(/／/g, "/").replace(/\s+/g, "");
         if (!cleaned) return [];
-        let list = [];
-        if (cleaned.indexOf("/") !== -1) {
-          list = cleaned.split("/").filter(Boolean);
-        } else {
-          list = cleaned.split("");
-        }
+        const list = cleaned.indexOf("/") !== -1 ? cleaned.split("/").filter(Boolean) : cleaned.split("");
         const unique = [];
         list.forEach(function (c) {
           if (unique.indexOf(c) === -1) unique.push(c);
@@ -2294,7 +1984,7 @@
 
         const chars = parseCharsInput(charsInput.value);
         if (chars.length === 0) {
-          showToast("使用文字（ひらがな）を1文字以上入力してください", "error");
+          showToast("使用文字を1文字以上入力してください", "error");
           return;
         }
 
@@ -2336,7 +2026,7 @@
         delete customCardMaster[cardName];
         saveAppStateToStorage();
         renderDeckCatalog();
-        showToast("追加カード「" + cardName + "」をカタログから削除しました", "info");
+        showToast("追加カード「" + cardName + "」を削除しました", "info");
       }
 
       function changeEntryCount(id, delta) {
@@ -2462,7 +2152,7 @@
               '<div style="display:flex; gap:6px; margin-top:4px;">' +
                 '<button type="button" class="btn-sm btn-primary" style="flex:1;" data-catalog-add="' + escapeHtml(name) + '" data-add-qty="1">＋1枚</button>' +
                 '<button type="button" class="btn-sm btn-purple" style="flex:1;" data-catalog-add="' + escapeHtml(name) + '" data-add-qty="2">＋2枚</button>' +
-                (isCustom ? '<button type="button" class="btn-sm btn-danger" style="padding:4px 8px;" data-catalog-del="' + escapeHtml(name) + '" title="カタログから削除">×</button>' : "") +
+                (isCustom ? '<button type="button" class="btn-sm btn-danger" style="padding:4px 8px;" data-catalog-del="' + escapeHtml(name) + '" title="削除">×</button>' : "") +
               "</div>" +
             "</div>"
           );
@@ -2490,23 +2180,15 @@
         if (battleDeckCount) battleDeckCount.textContent = total;
 
         const badge = document.getElementById("deck-status-badge");
-        const playBadge = document.getElementById("play-deck-status");
-
         if (total === TARGET_DECK_SIZE) {
           badge.className = "status-pill status-ok";
           badge.textContent = "25 / 25枚（プレイ可能）";
-          playBadge.className = "status-pill status-ok";
-          playBadge.textContent = "デッキ25枚 OK";
         } else if (total < TARGET_DECK_SIZE) {
           badge.className = "status-pill status-warn";
           badge.textContent = total + " / 25枚（あと" + (TARGET_DECK_SIZE - total) + "枚必要）";
-          playBadge.className = "status-pill status-warn";
-          playBadge.textContent = "デッキ " + total + "/25枚";
         } else {
           badge.className = "status-pill status-err";
           badge.textContent = total + " / 25枚（" + (total - TARGET_DECK_SIZE) + "枚オーバー）";
-          playBadge.className = "status-pill status-err";
-          playBadge.textContent = "枚数超過 " + total + "/25枚";
         }
 
         const tbody = document.getElementById("deck-table-body");
@@ -2543,8 +2225,17 @@
       }
 
       // ==========================================
-      // デッキ4枚ドロー時の2・3・4文字成立確率（厳密計算）
+      // 高速・厳密4枚ドロー成立確率（多項係数グループ化＋メモ化）
       // ==========================================
+      function nCr(n, r) {
+        if (r < 0 || r > n) return 0;
+        if (r === 0 || r === n) return 1;
+        if (r === 1 || r === n - 1) return n;
+        if (r === 2 || r === n - 2) return (n * (n - 1)) / 2;
+        if (r === 3 || r === n - 3) return (n * (n - 1) * (n - 2)) / 6;
+        return (n * (n - 1) * (n - 2) * (n - 3)) / 24;
+      }
+
       function updateDeckWordProbabilities() {
         const el2 = document.getElementById("prob-len-2");
         const el3 = document.getElementById("prob-len-3");
@@ -2553,20 +2244,13 @@
         const infoEl = document.getElementById("prob-dict-info");
         if (!el2 || !el3 || !el4 || !elAny) return;
 
-        const cards = [];
-        deckEntries.forEach(function (entry) {
-          for (let i = 0; i < entry.count; i++) {
-            cards.push(entry.chars);
-          }
-        });
-
         const dict = getBattleKnownDictionary();
         if (infoEl) {
-          infoEl.textContent = "参照辞書: " + dict.size + "語（初期辞書＋「〇 ある」登録済み）";
+          infoEl.textContent = "参照辞書: " + dict.size + "語";
         }
 
-        const n = cards.length;
-        if (n < 4) {
+        const totalCards = getTotalDeckCount();
+        if (totalCards < 4) {
           el2.textContent = "--%";
           el3.textContent = "--%";
           el4.textContent = "--%";
@@ -2574,7 +2258,26 @@
           return;
         }
 
-        // 文字数ごとの辞書セット（raw読みと伸ばし棒読みの両方を判定可能にするため、辞書語長で分類）
+        // 文字セットごとにカード枚数をグルーピング（25枚→約9グループに圧縮して高速化）
+        const groupMap = new Map();
+        deckEntries.forEach(function (entry) {
+          const key = getCharsKey(entry.chars);
+          if (!groupMap.has(key)) {
+            groupMap.set(key, { key: key, chars: entry.chars.slice(), count: 0 });
+          }
+          groupMap.get(key).count += entry.count;
+        });
+        const groups = Array.from(groupMap.values());
+
+        const cacheKey = groups.map(function (g) { return g.key + ":" + g.count; }).sort().join("|") + "#D:" + dict.size;
+        if (cachedProbKey === cacheKey && cachedProbResult) {
+          el2.textContent = cachedProbResult.p2;
+          el3.textContent = cachedProbResult.p3;
+          el4.textContent = cachedProbResult.p4;
+          elAny.textContent = cachedProbResult.pAny;
+          return;
+        }
+
         const dict2 = new Set();
         const dict3 = new Set();
         const dict4 = new Set();
@@ -2584,12 +2287,9 @@
           else if (w.length === 4) dict4.add(w);
         });
 
-        // 4枚の手札 [c0, c1, c2, c3] から作れる2・3・4文字の判定
         const PERMS_2 = [
-          [0, 1], [0, 2], [0, 3],
-          [1, 0], [1, 2], [1, 3],
-          [2, 0], [2, 1], [2, 3],
-          [3, 0], [3, 1], [3, 2]
+          [0, 1], [0, 2], [0, 3], [1, 0], [1, 2], [1, 3],
+          [2, 0], [2, 1], [2, 3], [3, 0], [3, 1], [3, 2]
         ];
         const PERMS_3 = [
           [0, 1, 2], [0, 1, 3], [0, 2, 1], [0, 2, 3], [0, 3, 1], [0, 3, 2],
@@ -2605,18 +2305,17 @@
         ];
 
         function checkLen2(h) {
-          for (let p = 0; p < PERMS_2.length; p++) {
+          for (let p = 0; p < 12; p++) {
             const idx = PERMS_2[p];
-            const aList = h[idx[0]];
-            const bList = h[idx[1]];
-            for (let ia = 0; ia < aList.length; ia++) {
-              const ca = aList[ia];
-              for (let ib = 0; ib < bList.length; ib++) {
-                const cb = bList[ib];
+            const aL = h[idx[0]], bL = h[idx[1]];
+            for (let ia = 0; ia < aL.length; ia++) {
+              const ca = aL[ia];
+              for (let ib = 0; ib < bL.length; ib++) {
+                const cb = bL[ib];
                 const raw = ca + cb;
                 if (dict2.has(raw)) return true;
-                const choon = buildChoonReading([ca, cb]);
-                if (choon && dict2.has(choon)) return true;
+                const ch = buildChoonReading([ca, cb]);
+                if (ch && dict2.has(ch)) return true;
               }
             }
           }
@@ -2624,21 +2323,19 @@
         }
 
         function checkLen3(h) {
-          for (let p = 0; p < PERMS_3.length; p++) {
+          for (let p = 0; p < 24; p++) {
             const idx = PERMS_3[p];
-            const aList = h[idx[0]];
-            const bList = h[idx[1]];
-            const cList = h[idx[2]];
-            for (let ia = 0; ia < aList.length; ia++) {
-              const ca = aList[ia];
-              for (let ib = 0; ib < bList.length; ib++) {
-                const cb = bList[ib];
-                for (let ic = 0; ic < cList.length; ic++) {
-                  const cc = cList[ic];
+            const aL = h[idx[0]], bL = h[idx[1]], cL = h[idx[2]];
+            for (let ia = 0; ia < aL.length; ia++) {
+              const ca = aL[ia];
+              for (let ib = 0; ib < bL.length; ib++) {
+                const cb = bL[ib];
+                for (let ic = 0; ic < cL.length; ic++) {
+                  const cc = cL[ic];
                   const raw = ca + cb + cc;
                   if (dict3.has(raw)) return true;
-                  const choon = buildChoonReading([ca, cb, cc]);
-                  if (choon && dict3.has(choon)) return true;
+                  const ch = buildChoonReading([ca, cb, cc]);
+                  if (ch && dict3.has(ch)) return true;
                 }
               }
             }
@@ -2647,24 +2344,21 @@
         }
 
         function checkLen4(h) {
-          for (let p = 0; p < PERMS_4.length; p++) {
+          for (let p = 0; p < 24; p++) {
             const idx = PERMS_4[p];
-            const aList = h[idx[0]];
-            const bList = h[idx[1]];
-            const cList = h[idx[2]];
-            const dList = h[idx[3]];
-            for (let ia = 0; ia < aList.length; ia++) {
-              const ca = aList[ia];
-              for (let ib = 0; ib < bList.length; ib++) {
-                const cb = bList[ib];
-                for (let ic = 0; ic < cList.length; ic++) {
-                  const cc = cList[ic];
-                  for (let id = 0; id < dList.length; id++) {
-                    const cd = dList[id];
+            const aL = h[idx[0]], bL = h[idx[1]], cL = h[idx[2]], dL = h[idx[3]];
+            for (let ia = 0; ia < aL.length; ia++) {
+              const ca = aL[ia];
+              for (let ib = 0; ib < bL.length; ib++) {
+                const cb = bL[ib];
+                for (let ic = 0; ic < cL.length; ic++) {
+                  const cc = cL[ic];
+                  for (let id = 0; id < dL.length; id++) {
+                    const cd = dL[id];
                     const raw = ca + cb + cc + cd;
                     if (dict4.has(raw)) return true;
-                    const choon = buildChoonReading([ca, cb, cc, cd]);
-                    if (choon && dict4.has(choon)) return true;
+                    const ch = buildChoonReading([ca, cb, cc, cd]);
+                    if (ch && dict4.has(ch)) return true;
                   }
                 }
               }
@@ -2674,43 +2368,55 @@
         }
 
         let totalHands = 0;
-        let hit2 = 0;
-        let hit3 = 0;
-        let hit4 = 0;
-        let hitAny = 0;
+        let hit2 = 0, hit3 = 0, hit4 = 0, hitAny = 0;
+        const hand4 = new Array(4);
 
-        for (let i = 0; i < n - 3; i++) {
-          for (let j = i + 1; j < n - 2; j++) {
-            for (let k = j + 1; k < n - 1; k++) {
-              for (let l = k + 1; l < n; l++) {
-                totalHands++;
-                const hand4 = [cards[i], cards[j], cards[k], cards[l]];
-                const ok2 = checkLen2(hand4);
-                const ok3 = checkLen3(hand4);
-                const ok4 = checkLen4(hand4);
-                if (ok2) hit2++;
-                if (ok3) hit3++;
-                if (ok4) hit4++;
-                if (ok2 || ok3 || ok4) hitAny++;
-              }
+        function enumerateCombinations(gIdx, pickedCount, weight) {
+          if (pickedCount === 4) {
+            totalHands += weight;
+            const ok2 = checkLen2(hand4);
+            const ok3 = checkLen3(hand4);
+            const ok4 = checkLen4(hand4);
+            if (ok2) hit2 += weight;
+            if (ok3) hit3 += weight;
+            if (ok4) hit4 += weight;
+            if (ok2 || ok3 || ok4) hitAny += weight;
+            return;
+          }
+          if (gIdx >= groups.length) return;
+          const g = groups[gIdx];
+          const maxTake = Math.min(4 - pickedCount, g.count);
+          for (let take = 0; take <= maxTake; take++) {
+            for (let t = 0; t < take; t++) {
+              hand4[pickedCount + t] = g.chars;
             }
+            enumerateCombinations(gIdx + 1, pickedCount + take, weight * nCr(g.count, take));
           }
         }
+
+        enumerateCombinations(0, 0, 1);
 
         const fmt = function (cnt) {
           return totalHands > 0 ? ((cnt / totalHands) * 100).toFixed(1) + "%" : "--%";
         };
-        el2.textContent = fmt(hit2);
-        el3.textContent = fmt(hit3);
-        el4.textContent = fmt(hit4);
-        elAny.textContent = fmt(hitAny);
+        cachedProbKey = cacheKey;
+        cachedProbResult = {
+          p2: fmt(hit2),
+          p3: fmt(hit3),
+          p4: fmt(hit4),
+          pAny: fmt(hitAny)
+        };
+        el2.textContent = cachedProbResult.p2;
+        el3.textContent = cachedProbResult.p3;
+        el4.textContent = cachedProbResult.p4;
+        elAny.textContent = cachedProbResult.pAny;
       }
 
       // ==========================================
-      // 4. 重複除外出題＆二択判定ロジック（デッキ全体／五十音／指定ひらがな対応）
+      // 4. おまけ出題ロジック（4文字優先・「ある」のみ）
       // ==========================================
-      function getJudgedWordSet() {
-        const set = new Set();
+      function getRegisteredWordSet() {
+        const set = new Set(BASE_DICTIONARY);
         history.forEach(function (rec) {
           if (rec.word) set.add(rec.word);
           if (rec.raw) set.add(rec.raw);
@@ -2744,7 +2450,7 @@
 
         if (sourceMode === "all_kana") {
           return {
-            label: "全ひらがな (83文字)",
+            label: "全ひらがな (79文字)",
             allowReuse: true,
             items: ALL_KANA.map(function (ch, idx) {
               return { uid: "kana_" + idx, name: "全ひらがな", chars: [ch] };
@@ -2794,7 +2500,7 @@
         const filterChk = document.getElementById("chk-phonetic-filter");
         const usePhoneticFilter = !filterChk || filterChk.checked;
 
-        const maxTrials = 600;
+        const maxTrials = 400;
         for (let t = 0; t < maxTrials; t++) {
           const indices = [];
           while (indices.length < targetLen) {
@@ -2829,251 +2535,54 @@
         return null;
       }
 
-      function renderStepProgressBar(lengthMode, maxLen) {
-        const bar = document.getElementById("step-progress-bar");
-        if (!bar) return;
-        if (lengthMode !== "sequential2to10") {
-          bar.innerHTML = "";
-          return;
-        }
-        bar.innerHTML = STEP_SEQUENCE.map(function (len) {
-          let cls = "step-pill";
-          if (len === currentActiveLength) cls += " current";
-          else if (len < currentActiveLength) cls += " done";
-          const disabledNote = len > maxLen ? " (枚数不足)" : "";
-          return '<span class="' + cls + '">' + len + "文字" + disabledNote + "</span>";
-        }).join("");
-      }
-
-      // 現在の出題プールにおける全パターン数と判定済み数を算出して達成ゲージを描画
-      function updatePoolProgressGauge(poolInfo, lengthMode, excludedSet) {
-        const flowEl = document.getElementById("pool-stage-flow");
-        const titleEl = document.getElementById("pool-progress-title");
-        const detailEl = document.getElementById("pool-progress-detail");
-        const fillEl = document.getElementById("pool-progress-fill");
-        if (!flowEl || !titleEl || !detailEl || !fillEl) return;
-
-        const sourceMode = document.getElementById("pool-source-select").value;
-        const stages = [
-          { key: "deck", label: "① デッキ内の文字" },
-          { key: "all_seion", label: "② 五十音すべて(46字)" },
-          { key: "all_kana", label: "③ 全ひらがな(83字)" }
-        ];
-        const curStageIdx = stages.findIndex(function (s) { return s.key === sourceMode; });
-
-        if (sourceMode === "custom_kana") {
-          flowEl.innerHTML = '<span class="pool-stage-badge active">★ 指定ひらがなカスタム登録モード</span>';
-        } else {
-          flowEl.innerHTML = stages.map(function (st, idx) {
-            let cls = "pool-stage-badge";
-            if (idx === curStageIdx) cls += " active";
-            else if (curStageIdx !== -1 && idx < curStageIdx) cls += " completed";
-            const arrow = idx < stages.length - 1 ? '<span style="color:#94a3b8;">▶</span>' : "";
-            return '<span class="' + cls + '">' + st.label + "</span>" + arrow;
-          }).join("");
-        }
-
-        if (poolInfo.items.length === 0) {
-          titleEl.textContent = "📊 文字登録達成度：出題対象なし";
-          detailEl.textContent = "0 / 0（0.0%）";
-          fillEl.style.width = "0%";
-          return;
-        }
-
-        // 対象とする文字数範囲を決定（標準は2〜4文字、1〜6均等モード時は1〜4文字）
-        const targetLengths = lengthMode === "uniform1to6" ? [1, 2, 3, 4] : [2, 3, 4];
-        const maxPossibleLen = poolInfo.allowReuse ? 4 : Math.min(4, poolInfo.items.length);
-        const validLengths = targetLengths.filter(function (l) { return l <= maxPossibleLen; });
-
-        let totalPatterns = 0;
-        let donePatterns = 0;
-
-        if (!poolInfo.allowReuse) {
-          // デッキ内：同じ文字種のカードはまとめて重複組み合わせを高速列挙
-          const charCounts = {};
-          poolInfo.items.forEach(function (card) {
-            card.chars.forEach(function (ch) {
-              charCounts[ch] = (charCounts[ch] || 0) + 1;
-            });
-          });
-          // 各カードスロットごとの選択肢（cards[i].chars）から重複なし順列でユニーク文字列を列挙
-          const cards = poolInfo.items;
-          const uniqueAllWords = new Set();
-          const usedIdx = new Array(cards.length).fill(false);
-
-          function dfsDeck(depth, targetLen, accChars) {
-            if (depth === targetLen) {
-              const rawStr = accChars.join("");
-              const choonStr = buildChoonReading(accChars);
-              const disp = choonStr || rawStr;
-              if (!uniqueAllWords.has(disp)) {
-                uniqueAllWords.add(disp);
-                if (excludedSet.has(disp) || excludedSet.has(rawStr)) {
-                  donePatterns++;
-                }
-              }
-              return;
-            }
-            const seenCharAtDepth = new Set();
-            for (let i = 0; i < cards.length; i++) {
-              if (usedIdx[i]) continue;
-              usedIdx[i] = true;
-              const chList = cards[i].chars;
-              for (let k = 0; k < chList.length; k++) {
-                const ch = chList[k];
-                if (seenCharAtDepth.has(ch)) continue;
-                seenCharAtDepth.add(ch);
-                accChars.push(ch);
-                dfsDeck(depth + 1, targetLen, accChars);
-                accChars.pop();
-              }
-              usedIdx[i] = false;
-            }
-          }
-
-          validLengths.forEach(function (len) {
-            dfsDeck(0, len, []);
-          });
-          totalPatterns = uniqueAllWords.size;
-        } else {
-          // 五十音・全ひらがな・指定ひらがな：文字集合上の全パターン数と該当済み履歴数を計算
-          const charSet = new Set();
-          poolInfo.items.forEach(function (item) {
-            item.chars.forEach(function (c) { charSet.add(c); });
-          });
-          const k = charSet.size;
-          validLengths.forEach(function (len) {
-            totalPatterns += Math.pow(k, len);
-          });
-
-          const countedDisp = new Set();
-          excludedSet.forEach(function (w) {
-            if (!w || validLengths.indexOf(w.length) === -1) return;
-            // 伸ばし棒を含む場合は元の並び(raw)側でも判定するため、ここでは文字集合で構成可能かチェック
-            let ok = true;
-            for (let i = 0; i < w.length; i++) {
-              const ch = w[i];
-              if (ch !== "ー" && !charSet.has(ch)) {
-                ok = false;
-                break;
-              }
-            }
-            if (ok && !countedDisp.has(w)) {
-              countedDisp.add(w);
-              donePatterns++;
-            }
-          });
-          if (donePatterns > totalPatterns) donePatterns = totalPatterns;
-        }
-
-        const remaining = Math.max(0, totalPatterns - donePatterns);
-        const pct = totalPatterns > 0 ? Math.min(100, (donePatterns / totalPatterns) * 100) : 0;
-        const pctStr = pct >= 10 ? pct.toFixed(1) : pct.toFixed(2);
-
-        const nextStageLabel =
-          sourceMode === "deck" ? "五十音すべて" :
-          sourceMode === "all_seion" ? "全ひらがな" :
-          sourceMode === "all_kana" ? "全ステージ制覇" : "完了";
-
-        if (remaining === 0 && totalPatterns > 0) {
-          titleEl.textContent = "🎉 「" + poolInfo.label + "」の主要パターン（" + validLengths.join("・") + "文字）を達成！";
-          detailEl.textContent = donePatterns.toLocaleString() + " / " + totalPatterns.toLocaleString() + "（100%）";
-        } else {
-          titleEl.textContent =
-            "📊 " + poolInfo.label + "（" + validLengths.join("・") + "文字）：あと " +
-            remaining.toLocaleString() + " 個で「" + nextStageLabel + "」へ";
-          detailEl.textContent =
-            donePatterns.toLocaleString() + " / " + totalPatterns.toLocaleString() + "（" + pctStr + "%）";
-        }
-        fillEl.style.width = pct.toFixed(2) + "%";
-      }
-
       function generateRandomWord() {
         const lengthMode = document.getElementById("length-mode-select").value;
         const poolInfo = getCurrentWordPool();
-        const excludedSet = getJudgedWordSet();
-
-        updatePoolProgressGauge(poolInfo, lengthMode, excludedSet);
+        const excludedSet = getRegisteredWordSet();
 
         const mainTextEl = document.getElementById("main-word-text");
         const badgesEl = document.getElementById("sub-word-badges");
+        if (!mainTextEl || !badgesEl) return;
 
         if (poolInfo.items.length === 0) {
           currentWord = [];
           mainTextEl.textContent = "---";
           badgesEl.innerHTML = '<span class="raw-badge">出題元の文字・カードがありません</span>';
-          renderStepProgressBar(lengthMode, 0);
           return;
         }
 
-        let candidate = null;
-        const maxPossibleLen = poolInfo.allowReuse ? 10 : Math.min(10, poolInfo.items.length);
+        const maxPossibleLen = poolInfo.allowReuse ? 4 : Math.min(4, poolInfo.items.length);
+        let lengths = [4, 3, 2];
 
-        if (lengthMode === "sequential2to10") {
-          if (currentActiveLength < 2) currentActiveLength = 2;
-          for (let len = currentActiveLength; len <= maxPossibleLen; len++) {
-            const found = pickCandidateForLength(poolInfo, len, excludedSet);
-            if (found) {
-              currentActiveLength = len;
-              candidate = found;
-              break;
-            }
-          }
-          if (!candidate) {
-            for (let len = 2; len < currentActiveLength && len <= maxPossibleLen; len++) {
-              const found = pickCandidateForLength(poolInfo, len, excludedSet);
-              if (found) {
-                currentActiveLength = len;
-                candidate = found;
-                break;
-              }
-            }
-          }
+        if (lengthMode === "priority4") {
+          const r = Math.random();
+          if (r < 0.78) lengths = [4, 3, 2];
+          else if (r < 0.92) lengths = [3, 4, 2];
+          else lengths = [2, 4, 3];
+        } else if (lengthMode === "only4") {
+          lengths = [4];
+        } else if (lengthMode === "priority3to4") {
+          lengths = Math.random() < 0.5 ? [4, 3, 2] : [3, 4, 2];
         } else {
-          let lengths = [2, 3, 4];
-          if (lengthMode === "priority2to4") {
-            lengths = Math.random() < 0.9 ? [2, 3, 4] : [1, 5, 6];
-          } else if (lengthMode === "only2to4") {
-            lengths = [2, 3, 4];
-          } else if (lengthMode === "uniform1to6") {
-            lengths = [1, 2, 3, 4, 5, 6];
-          }
-          lengths = shuffle(lengths.filter(function (l) { return l <= maxPossibleLen; }));
-          if (lengths.length === 0) lengths = [maxPossibleLen];
+          lengths = shuffle([2, 3, 4]);
+        }
 
-          for (let i = 0; i < lengths.length; i++) {
-            const found = pickCandidateForLength(poolInfo, lengths[i], excludedSet);
-            if (found) {
-              candidate = found;
-              currentActiveLength = lengths[i];
-              break;
-            }
+        lengths = lengths.filter(function (l) { return l <= maxPossibleLen; });
+        if (lengths.length === 0) lengths = [maxPossibleLen];
+
+        let candidate = null;
+        for (let i = 0; i < lengths.length; i++) {
+          const found = pickCandidateForLength(poolInfo, lengths[i], excludedSet);
+          if (found) {
+            candidate = found;
+            break;
           }
         }
 
-        renderStepProgressBar(lengthMode, maxPossibleLen);
-
         if (!candidate) {
-          const autoAdvanceChk = document.getElementById("chk-auto-advance-pool");
-          const sourceSel = document.getElementById("pool-source-select");
-          if (autoAdvanceChk && autoAdvanceChk.checked && sourceSel) {
-            const order = ["deck", "all_seion", "all_kana"];
-            const curIdx = order.indexOf(sourceSel.value);
-            if (curIdx !== -1 && curIdx < order.length - 1) {
-              const nextPool = order[curIdx + 1];
-              sourceSel.value = nextPool;
-              currentActiveLength = 2;
-              const nextLabel = nextPool === "all_seion" ? "五十音すべて（46文字）" : "全ひらがな（83文字）";
-              showToast("「" + poolInfo.label + "」の登録が完了！自動で「" + nextLabel + "」へ移行しました", "success");
-              generateRandomWord();
-              return;
-            }
-          }
-
           currentWord = [];
-          mainTextEl.textContent = "完了！";
-          badgesEl.innerHTML =
-            '<span class="raw-badge">' + escapeHtml(poolInfo.label) + " の未判定パターンをすべて出し切りました！</span>";
+          mainTextEl.textContent = "候補なし";
+          badgesEl.innerHTML = '<span class="raw-badge">未登録の候補が見つかりませんでした</span>';
           return;
         }
 
@@ -3087,8 +2596,9 @@
         mainTextEl.textContent = displayWord;
 
         const badgeItems = [];
+        badgeItems.push('<span class="card-breakdown-badge">' + displayWord.length + "文字</span>");
         if (choonStr && choonStr !== rawStr) {
-          badgeItems.push('<span class="raw-badge">伸ばし棒変換適用（元の並び: ' + escapeHtml(rawStr) + "）</span>");
+          badgeItems.push('<span class="raw-badge">伸ばし棒変換（元: ' + escapeHtml(rawStr) + "）</span>");
         }
         badgeItems.push(
           '<span class="card-breakdown-badge">' +
@@ -3102,7 +2612,7 @@
         badgesEl.innerHTML = badgeItems.join("");
       }
 
-      function judgeWord(isYes) {
+      function registerCurrentWordAsYes() {
         if (!currentWord || currentWord.length === 0) {
           generateRandomWord();
           return;
@@ -3117,6 +2627,11 @@
           ? currentWord.map(function (x) { return "[" + x.char + "]"; }).join(" + ")
           : currentWord.map(function (x) { return "[" + x.char + "]" + x.cardName; }).join(" + ");
 
+        addWordToYesDictionary(wordStr, rawStr, cardsLabel, poolInfo.allowReuse ? poolInfo.label : currentDeckName);
+        generateRandomWord();
+      }
+
+      function addWordToYesDictionary(wordStr, rawStr, cardsLabel, deckLabel) {
         const existingIdx = history.findIndex(function (rec) {
           return rec.word === wordStr;
         });
@@ -3124,11 +2639,10 @@
         const record = {
           id: existingIdx !== -1 ? history[existingIdx].id : generateUniqueId(),
           word: wordStr,
-          raw: rawStr,
-          cards: cardsLabel,
-          isYes: Boolean(isYes),
-          deckName: poolInfo.allowReuse ? poolInfo.label : currentDeckName,
-          mode: poolInfo.label,
+          raw: rawStr || wordStr,
+          cards: cardsLabel || "手入力登録",
+          isYes: true,
+          deckName: deckLabel || currentDeckName,
           timestamp: new Date().toISOString()
         };
 
@@ -3140,7 +2654,7 @@
         saveAppStateToStorage();
         renderHistoryUI();
         updateDeckWordProbabilities();
-        generateRandomWord();
+        showToast("「" + wordStr + "」をことば辞書に登録しました！", "success");
       }
 
       function skipCurrentWord() {
@@ -3155,20 +2669,8 @@
       }
 
       // ==========================================
-      // 5. 履歴管理（1件編集・削除・統計・JSON共有マージ）
+      // 5. 登録済みことば辞書管理（最新50件表示で軽量化）
       // ==========================================
-      function toggleHistoryRecord(id) {
-        const rec = history.find(function (item) {
-          return item.id === id;
-        });
-        if (!rec) return;
-        rec.isYes = !rec.isYes;
-        rec.timestamp = new Date().toISOString();
-        saveAppStateToStorage();
-        renderHistoryUI();
-        showToast("「" + rec.word + "」を「" + (rec.isYes ? "〇 ある" : "✕ ない") + "」に変更しました", "info");
-      }
-
       function deleteHistoryRecord(id) {
         const idx = history.findIndex(function (item) {
           return item.id === id;
@@ -3181,55 +2683,58 @@
         }
         saveAppStateToStorage();
         renderHistoryUI();
-        generateRandomWord();
-        showToast("「" + removed.word + "」を履歴から削除しました", "info");
+        updateDeckWordProbabilities();
+        showToast("「" + removed.word + "」を削除しました", "info");
       }
 
       function renderHistoryUI() {
-        const total = history.length;
-        const yesCount = history.filter(function (r) { return r.isYes; }).length;
-        const rate = total > 0 ? Math.round((yesCount / total) * 100) : 0;
-
-        document.getElementById("stat-total").textContent = total;
-        document.getElementById("stat-yes").textContent = yesCount;
-        document.getElementById("stat-rate").textContent = rate + "%";
+        const yesCountEl = document.getElementById("stat-yes");
+        const baseDictEl = document.getElementById("stat-base-dict");
+        if (yesCountEl) yesCountEl.textContent = history.length;
+        if (baseDictEl) baseDictEl.textContent = BASE_DICTIONARY.size;
 
         const listEl = document.getElementById("history-list");
+        const noteEl = document.getElementById("history-display-note");
+        const searchInput = document.getElementById("input-history-search");
         if (!listEl) return;
 
-        if (history.length === 0) {
+        const kw = searchInput ? searchInput.value.trim() : "";
+        const filtered = kw
+          ? history.filter(function (r) { return r.word.indexOf(kw) !== -1 || (r.raw && r.raw.indexOf(kw) !== -1); })
+          : history;
+
+        if (filtered.length === 0) {
+          if (noteEl) noteEl.textContent = "0件";
           listEl.innerHTML =
             '<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;">' +
-            "まだ判定履歴がありません。上の「ある」「ない」ボタンで判定してください。" +
+            (kw ? "該当することばが見つかりませんでした。" : "まだ追加登録されたことばはありません。") +
             "</div>";
           return;
         }
 
-        listEl.innerHTML = history
+        const slice = filtered.slice(0, 50);
+        if (noteEl) {
+          noteEl.textContent = filtered.length > 50
+            ? "全" + filtered.length + "件中 最新50件を表示"
+            : "全" + filtered.length + "件";
+        }
+
+        listEl.innerHTML = slice
           .map(function (rec) {
-            const cls = rec.isYes ? "yes" : "no";
-            const badgeText = rec.isYes ? "〇 ある" : "✕ ない";
-            const toggleLabel = rec.isYes ? "⇄ ないに変更" : "⇄ あるに変更";
             const rawNote = rec.raw && rec.raw !== rec.word
               ? '<span style="font-size:0.75rem; opacity:0.85;">（元: ' + escapeHtml(rec.raw) + "）</span>"
               : "";
 
             return (
-              '<div class="history-item ' + cls + '">' +
-                '<div class="history-info">' +
-                  '<div class="history-word-line">' +
-                    '<span class="history-main-word">・' + escapeHtml(rec.word) + "</span>" +
+              '<div class="history-item">' +
+                '<div>' +
+                  '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+                    '<span style="font-size:1.1rem; font-weight:900;">・' + escapeHtml(rec.word) + "</span>" +
                     rawNote +
-                    '<span style="font-size:0.8rem; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.75);">' + badgeText + "</span>" +
                   "</div>" +
-                  '<div class="history-meta-line">' +
-                    escapeHtml((rec.deckName || "") + " ｜ " + (rec.cards || "")) +
-                  "</div>" +
+                  '<div style="font-size:0.72rem; opacity:0.8;">' + escapeHtml((rec.deckName || "") + " ｜ " + (rec.cards || "")) + "</div>" +
                 "</div>" +
-                '<div class="history-actions">' +
-                  '<button type="button" class="btn-sm btn-neutral" data-history-action="toggle" data-id="' + escapeHtml(rec.id) + '">' + toggleLabel + "</button>" +
-                  '<button type="button" class="btn-sm btn-danger" data-history-action="delete" data-id="' + escapeHtml(rec.id) + '">削除</button>' +
-                "</div>" +
+                '<button type="button" class="btn-sm btn-danger" data-history-action="delete" data-id="' + escapeHtml(rec.id) + '">削除</button>' +
               "</div>"
             );
           })
@@ -3237,17 +2742,16 @@
       }
 
       function buildExportJsonString() {
-        const payload = {
+        return JSON.stringify({
           app: "kotodaman_word_simulator",
-          version: 3,
+          version: 4,
           exportedAt: new Date().toISOString(),
           deckName: currentDeckName,
           deckEntries: deckEntries,
           savedDecks: savedDecks,
           customCards: customCardMaster,
           records: history
-        };
-        return JSON.stringify(payload, null, 2);
+        }, null, 2);
       }
 
       function exportHistoryJsonFile() {
@@ -3255,14 +2759,13 @@
         const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        const dateTag = new Date().toISOString().slice(0, 10);
         a.href = url;
-        a.download = "kotodaman_data_" + dateTag + ".json";
+        a.download = "kotodaman_data_" + new Date().toISOString().slice(0, 10) + ".json";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast("全データJSONを保存しました（ことば" + history.length + "件・新カード" + Object.keys(customCardMaster).length + "種）", "success");
+        showToast("全データJSONを保存しました（ことば" + history.length + "件）", "success");
       }
 
       function copyHistoryJsonToClipboard() {
@@ -3275,9 +2778,9 @@
         temp.select();
         try {
           document.execCommand("copy");
-          showToast("JSONデータをクリップボードにコピーしました（" + history.length + "件）", "success");
+          showToast("JSONデータをコピーしました（" + history.length + "件）", "success");
         } catch (err) {
-          showToast("コピーに失敗しました。「JSON保存」をご利用ください", "error");
+          showToast("コピーに失敗しました", "error");
         }
         document.body.removeChild(temp);
       }
@@ -3290,33 +2793,23 @@
             : (parsed && Array.isArray(parsed.records) ? parsed.records : []);
 
           let addedCount = 0;
-          let updatedCount = 0;
 
           incomingList.forEach(function (item) {
             if (!item || typeof item.word !== "string" || !item.word.trim()) return;
+            // 「ある」のレコードのみ取り込む
+            if (item.isYes === false) return;
             const word = item.word.trim();
-            const isYes = Boolean(item.isYes);
 
-            const byIdIdx = item.id ? history.findIndex(function (h) { return h.id === item.id; }) : -1;
-            const byWordIdx = history.findIndex(function (h) { return h.word === word; });
-            const targetIdx = byIdIdx !== -1 ? byIdIdx : byWordIdx;
-
-            const normalized = {
-              id: item.id || generateUniqueId(),
-              word: word,
-              raw: typeof item.raw === "string" ? item.raw : word,
-              cards: typeof item.cards === "string" ? item.cards : "",
-              isYes: isYes,
-              deckName: typeof item.deckName === "string" ? item.deckName : "インポート",
-              mode: typeof item.mode === "string" ? item.mode : "JSON読込",
-              timestamp: item.timestamp || new Date().toISOString()
-            };
-
-            if (targetIdx !== -1) {
-              history[targetIdx] = normalized;
-              updatedCount++;
-            } else {
-              history.unshift(normalized);
+            if (!history.some(function (h) { return h.word === word; })) {
+              history.unshift({
+                id: item.id || generateUniqueId(),
+                word: word,
+                raw: typeof item.raw === "string" ? item.raw : word,
+                cards: typeof item.cards === "string" ? item.cards : "JSON読込",
+                isYes: true,
+                deckName: typeof item.deckName === "string" ? item.deckName : "インポート",
+                timestamp: item.timestamp || new Date().toISOString()
+              });
               addedCount++;
             }
           });
@@ -3343,7 +2836,7 @@
           renderHistoryUI();
           generateRandomWord();
           showToast(
-            "JSON追記マージ完了：ことば新規" + addedCount + "件 / 更新" + updatedCount + "件" +
+            "JSONマージ完了：ことば新規" + addedCount + "件" +
             (addedCardsCount > 0 ? "・新カード" + addedCardsCount + "種" : ""),
             "success"
           );
@@ -3391,7 +2884,7 @@
           } else {
             renderBattleUI();
           }
-        }, 1150);
+        }, 1100);
       }
 
       function openCardZoomModal(card, ownerLabel, canCastSkill) {
@@ -3416,7 +2909,7 @@
             '<button type="button" class="btn-sm btn-neutral" id="btn-close-zoom">✕ 閉じる</button>' +
           "</div>" +
           '<div style="text-align:center; background:#f8fafc; border:2px solid #cbd5e1; border-radius:14px; padding:14px; margin-bottom:12px;">' +
-            '<div style="font-size:2.6rem; font-weight:900; color:#1e1b4b; line-height:1.15;">' + escapeHtml(card.chars.join(" / ")) + "</div>" +
+            '<div style="font-size:2.5rem; font-weight:900; color:#1e1b4b; line-height:1.15;">' + escapeHtml(card.chars.join(" / ")) + "</div>" +
             '<div style="font-size:1.25rem; font-weight:900; margin-top:4px;">' + escapeHtml(card.name) + "</div>" +
             '<div style="display:flex; justify-content:center; gap:14px; margin-top:10px; font-size:0.95rem; font-weight:900;">' +
               '<span style="color:#e11d48; background:#ffe4e6; padding:3px 12px; border-radius:8px;">ATK ' + atk + "</span>" +
@@ -3537,11 +3030,7 @@
         if (card.skillCode === "opp_grave_bottom" && opp.grave.length === 0) {
           return { canUse: false, reason: "相手の捨て札が0枚のため対象なし" };
         }
-        if (card.skillCode === "tutor_grave_field") {
-          const otherCalled = self.field.filter(function (c) { return c.calledThisTurn && c.uid !== card.uid; });
-          if (otherCalled.length === 0) return { canUse: false, reason: "このターン出した他の味方がいない" };
-        }
-        if (card.skillCode === "buff_other_100") {
+        if (card.skillCode === "tutor_grave_field" || card.skillCode === "buff_other_100") {
           const otherCalled = self.field.filter(function (c) { return c.calledThisTurn && c.uid !== card.uid; });
           if (otherCalled.length === 0) return { canUse: false, reason: "このターン出した他の味方がいない" };
         }
@@ -3588,7 +3077,7 @@
       function getBattleKnownDictionary() {
         const dict = new Set(BASE_DICTIONARY);
         history.forEach(function (h) {
-          if (h.isYes && h.word) {
+          if (h.word) {
             dict.add(h.word);
             if (h.raw) dict.add(h.raw);
           }
@@ -3609,7 +3098,7 @@
         const box = document.getElementById("battle-log-box");
         if (!box || !battleState) return;
         box.innerHTML = battleState.logs
-          .slice(0, 40)
+          .slice(0, 35)
           .map(function (entry) {
             return '<div class="log-entry" style="color:' + entry.color + ';">' + escapeHtml(entry.text) + "</div>";
           })
@@ -3818,6 +3307,11 @@
         const rawStr = rawChars.join("");
         const choon = buildChoonReading(rawChars);
         const wordStr = choon || rawStr;
+
+        if (isInvalidKanaSequence(rawChars, wordStr)) {
+          showToast("小書き母音（ぁぃぅぇぉ）や拗音・長音の配置ルールに違反しています", "error");
+          return;
+        }
 
         const p = battleState.player;
         const deployed = [];
@@ -4155,7 +3649,7 @@
             const rawStr = rawChars.join("");
             const choon = buildChoonReading(rawChars);
             const word = choon || rawStr;
-            if (dict.has(word) || dict.has(rawStr)) {
+            if (!isInvalidKanaSequence(rawChars, word) && (dict.has(word) || dict.has(rawStr))) {
               if (!bestPlan || acc.length > bestPlan.items.length) {
                 bestPlan = { word: word, items: acc.slice() };
               }
@@ -4620,7 +4114,7 @@
 
             return (
               '<div class="hand-card' + (card.chars.length > 1 ? " multi" : "") + '" ' +
-              'style="' + (isSelected ? "background:#e0e7ff; border-color:#4f46e5; transform:translateY(-3px);" : isHandTarget ? "border-color:#059669; background:#ecfdf5; cursor:pointer;" : "cursor:pointer;") + '" ' +
+              'style="' + (isSelected ? "background:#e0e7ff; border-color:#4f46e5;" : isHandTarget ? "border-color:#059669; background:#ecfdf5; cursor:pointer;" : "cursor:pointer;") + '" ' +
               'data-battle-hand-uid="' + escapeHtml(card.uid) + '">' +
                 '<div class="hand-card-top"><span>' + escapeHtml(card.chars.join("/")) + '</span><span>' + (isSelected ? "選択中" : "") + "</span></div>" +
                 '<div class="hand-card-char">' + escapeHtml(card.chars[card.activeIndex] || card.chars[0]) + "</div>" +
@@ -4662,12 +4156,12 @@
           } else if (battleState.pendingStepFn) {
             consoleEl.innerHTML =
               '<div style="text-align:center; padding:10px;">' +
-                '<div style="font-weight:900; color:#1e1b4b; margin-bottom:8px;">⏸ 1手ずつ確認モード：上の盤面・矢印を確認したら次へ進んでください</div>' +
+                '<div style="font-weight:900; color:#1e1b4b; margin-bottom:8px;">⏸ 1手ずつ確認モード：盤面・矢印を確認したら次へ進んでください</div>' +
                 '<button type="button" class="btn-md btn-primary" data-battle-cmd="cpu-next-step">▶ CPUの次の行動を進める</button>' +
               "</div>";
           } else {
             consoleEl.innerHTML =
-              '<div style="text-align:center; padding:12px; font-weight:800; color:#475569;">🤖 CPUがフェイズを進行しています…（矢印と盤面の変化にご注目ください）</div>';
+              '<div style="text-align:center; padding:12px; font-weight:800; color:#475569;">🤖 CPUがフェイズを進行しています…</div>';
           }
           requestAnimationFrame(drawBattleFxSvg);
           return;
@@ -4692,7 +4186,8 @@
           const choon = buildChoonReading(rawChars);
           const displayWord = choon || rawStr;
           const dict = getBattleKnownDictionary();
-          const isKnown = displayWord && (dict.has(displayWord) || dict.has(rawStr) || rawChars.length === 1);
+          const isInvalid = rawChars.length > 0 && isInvalidKanaSequence(rawChars, displayWord);
+          const isKnown = !isInvalid && displayWord && (dict.has(displayWord) || dict.has(rawStr) || rawChars.length === 1);
 
           const tilesHtml = battleState.callWordSelection.length === 0
             ? '<span style="color:#64748b; font-size:0.84rem; font-weight:700;">下の手札をタップして1文字ずつ並べて「ことば」を作ってください（1文字でも出せます）</span>'
@@ -4712,14 +4207,16 @@
               (displayWord
                 ? '<div style="margin-bottom:10px; font-weight:900; font-size:1.25rem; color:#1e1b4b;">' +
                     "完成ことば：「" + escapeHtml(displayWord) + "」" +
-                    (isKnown
-                      ? ' <span style="font-size:0.76rem; background:#d1fae5; color:#065f46; padding:2px 8px; border-radius:999px;">辞書登録済み</span>'
-                      : ' <span style="font-size:0.76rem; background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px;">自由ワード（宣言可）</span>') +
+                    (isInvalid
+                      ? ' <span style="font-size:0.76rem; background:#ffe4e6; color:#9f1239; padding:2px 8px; border-radius:999px;">並びルール違反（小書き母音・拗音位置）</span>'
+                      : isKnown
+                        ? ' <span style="font-size:0.76rem; background:#d1fae5; color:#065f46; padding:2px 8px; border-radius:999px;">辞書登録済み</span>'
+                        : ' <span style="font-size:0.76rem; background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px;">自由ワード（宣言可）</span>') +
                   "</div>"
                 : "") +
               '<div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">' +
                 '<button type="button" class="btn-sm btn-neutral" data-battle-cmd="clear-call-word">選択クリア</button>' +
-                '<button type="button" class="btn-md btn-success" data-battle-cmd="exec-call"' + (battleState.callWordSelection.length === 0 ? " disabled" : "") + ">▶ この「ことば」を宣言して場に出す！</button>" +
+                '<button type="button" class="btn-md btn-success" data-battle-cmd="exec-call"' + (battleState.callWordSelection.length === 0 || isInvalid ? " disabled" : "") + ">▶ この「ことば」を宣言して場に出す！</button>" +
               "</div>" +
             "</div>";
           return;
@@ -4819,40 +4316,36 @@
       // 7. イベントリスナー登録＆初期化
       // ==========================================
       function bindEvents() {
-        const tabPlay = document.getElementById("tab-play");
         const tabBattle = document.getElementById("tab-battle");
         const tabDeck = document.getElementById("tab-deck");
-        const panelPlay = document.getElementById("panel-play");
+        const tabPlay = document.getElementById("tab-play");
         const panelBattle = document.getElementById("panel-battle");
         const panelDeck = document.getElementById("panel-deck");
+        const panelPlay = document.getElementById("panel-play");
 
         function switchMainTab(target) {
-          [tabPlay, tabBattle, tabDeck].forEach(function (t) { t.classList.remove("active"); });
-          [panelPlay, panelBattle, panelDeck].forEach(function (p) { p.classList.remove("active"); });
-          if (target === "play") {
-            tabPlay.classList.add("active");
-            panelPlay.classList.add("active");
-          } else if (target === "battle") {
+          [tabBattle, tabDeck, tabPlay].forEach(function (t) { t.classList.remove("active"); });
+          [panelBattle, panelDeck, panelPlay].forEach(function (p) { p.classList.remove("active"); });
+          if (target === "battle") {
             tabBattle.classList.add("active");
             panelBattle.classList.add("active");
-          } else {
+          } else if (target === "deck") {
             tabDeck.classList.add("active");
             panelDeck.classList.add("active");
+            updateDeckWordProbabilities();
+          } else {
+            tabPlay.classList.add("active");
+            panelPlay.classList.add("active");
           }
         }
 
-        tabPlay.addEventListener("click", function () { switchMainTab("play"); });
         tabBattle.addEventListener("click", function () { switchMainTab("battle"); });
         tabDeck.addEventListener("click", function () { switchMainTab("deck"); });
+        tabPlay.addEventListener("click", function () { switchMainTab("play"); });
 
         // 出題元プール切替
-        document.getElementById("pool-source-select").addEventListener("change", function () {
-          currentActiveLength = 2;
-          generateRandomWord();
-        });
-
+        document.getElementById("pool-source-select").addEventListener("change", generateRandomWord);
         document.getElementById("btn-apply-custom-kana").addEventListener("click", function () {
-          currentActiveLength = 2;
           generateRandomWord();
           showToast("指定ひらがなで出題を更新しました", "success");
         });
@@ -5008,28 +4501,27 @@
           loadPresetDeck("yuki", false);
         });
 
-        // 二択判定＆再生成
-        document.getElementById("btn-judge-yes").addEventListener("click", function () {
-          judgeWord(true);
-        });
-        document.getElementById("btn-judge-no").addEventListener("click", function () {
-          judgeWord(false);
-        });
-        document.getElementById("btn-reroll-word").addEventListener("click", function () {
-          skipCurrentWord();
-        });
-
-        document.getElementById("length-mode-select").addEventListener("change", function () {
-          currentActiveLength = 2;
-          generateRandomWord();
-        });
+        // おまけ出題：「ある」登録＆スキップ
+        document.getElementById("btn-judge-yes").addEventListener("click", registerCurrentWordAsYes);
+        document.getElementById("btn-reroll-word").addEventListener("click", skipCurrentWord);
+        document.getElementById("length-mode-select").addEventListener("change", generateRandomWord);
 
         const phoneticFilterChk = document.getElementById("chk-phonetic-filter");
         if (phoneticFilterChk) {
-          phoneticFilterChk.addEventListener("change", function () {
-            generateRandomWord();
-          });
+          phoneticFilterChk.addEventListener("change", generateRandomWord);
         }
+
+        // 手入力で直接「ある」辞書へ追加
+        document.getElementById("btn-add-direct-word").addEventListener("click", function () {
+          const inp = document.getElementById("input-direct-word");
+          const w = (inp.value || "").trim();
+          if (!w) {
+            showToast("登録することばを入力してください", "error");
+            return;
+          }
+          addWordToYesDictionary(w, w, "手入力登録", "直接追加");
+          inp.value = "";
+        });
 
         document.addEventListener("keydown", function (e) {
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
@@ -5038,33 +4530,33 @@
 
           if (e.key === "ArrowLeft") {
             e.preventDefault();
-            judgeWord(false);
+            skipCurrentWord();
           } else if (e.key === "ArrowRight") {
             e.preventDefault();
-            judgeWord(true);
+            registerCurrentWordAsYes();
           }
         });
 
-        // 履歴の1件操作（反転・削除）
+        // 登録済みことば一覧操作
         document.getElementById("history-list").addEventListener("click", function (e) {
-          const btn = e.target.closest("button[data-history-action]");
+          const btn = e.target.closest("button[data-history-action='delete']");
           if (!btn) return;
-          const action = btn.getAttribute("data-history-action");
-          const id = btn.getAttribute("data-id");
-          if (action === "toggle") {
-            toggleHistoryRecord(id);
-          } else if (action === "delete") {
-            deleteHistoryRecord(id);
-          }
+          deleteHistoryRecord(btn.getAttribute("data-id"));
         });
+
+        const historySearchInp = document.getElementById("input-history-search");
+        if (historySearchInp) {
+          historySearchInp.addEventListener("input", renderHistoryUI);
+        }
 
         document.getElementById("btn-clear-history").addEventListener("click", function () {
           history = [];
           skippedWords.clear();
           saveAppStateToStorage();
           renderHistoryUI();
+          updateDeckWordProbabilities();
           generateRandomWord();
-          showToast("判定履歴を消去しました", "info");
+          showToast("追加登録ことばを消去しました", "info");
         });
 
         // JSONエクスポート・コピー・インポート
@@ -5205,7 +4697,6 @@
         });
       }
 
-      // DOM読み込み完了後に起動
       function initApp() {
         bindEvents();
         const restored = loadAppStateFromStorage();
